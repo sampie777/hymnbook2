@@ -14,31 +14,28 @@ interface Props {
 
 const Header: React.FC<Props> = ({ song, scale }) => {
   const styles = createStyles(useTheme());
+  const headerText = createHeader(song);
+  const hasHeaderText = headerText.length > 0;
+
   const animatedStyle = {
-    emptyContainer: useAnimatedStyle(() => ({
-      marginBottom: scale.value * 10
-    })),
     container: useAnimatedStyle(() => ({
-      paddingTop: scale.value * 15,
-      paddingBottom: scale.value * 15,
+      paddingTop: hasHeaderText ? scale.value * 15 : 0,
+      paddingBottom: hasHeaderText ? scale.value * 15 : 0,
       marginBottom: scale.value * 10
-    })),
+    }), [hasHeaderText]),
     text: useAnimatedStyle(() => ({
       lineHeight: scale.value * 20,
       fontSize: scale.value * 14
     }))
   };
 
-  const headerText = createHeader(song);
-  if (headerText.length === 0) {
-    return <Animated.View style={animatedStyle.emptyContainer}/>;
-  }
-
   return <Animated.View style={[styles.container, animatedStyle.container]}>
-    <AnimatedSafeText style={[styles.text, animatedStyle.text]}
-                      selectable={Settings.enableTextSelection}>
-      {headerText}
-    </AnimatedSafeText>
+    {!hasHeaderText ? null : (
+      <AnimatedSafeText style={[styles.text, animatedStyle.text]}
+                        selectable={Settings.enableTextSelection}>
+        {headerText}
+      </AnimatedSafeText>
+    )}
   </Animated.View>;
 };
 
