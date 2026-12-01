@@ -1589,12 +1589,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@hymnbook/abc@npm:0.2.0":
-  version: 0.2.0
-  resolution: "@hymnbook/abc@npm:0.2.0"
+"@hymnbook/abc@npm:0.3.2":
+  version: 0.3.2
+  resolution: "@hymnbook/abc@npm:0.3.2"
   dependencies:
     abcjs: "npm:^6.5.2"
-  checksum: 10c0/656f7f1e99c354bd73acceeafaa432b5007a79cc911c9042e6e90ffa77e1bad88759517622844913d727400c8550e2b5dc4e859092bf7ed323f4c401f6f6fe48
+  checksum: 10c0/aa09352233375a25b079cd780befb2fd194c10f1ecfd99d5cb0860d21d03031da8605f75d59324301b081e76c78e6ecf38b2c9f1737c2e77b6fee6c7f089d74b
   languageName: node
   linkType: hard
 
@@ -5950,7 +5950,7 @@ __metadata:
     "@babel/plugin-transform-unicode-property-regex": "npm:7.27.1"
     "@babel/preset-env": "npm:7.25.3"
     "@babel/runtime": "npm:7.27.4"
-    "@hymnbook/abc": "npm:0.2.0"
+    "@hymnbook/abc": "npm:0.3.2"
     "@jest/globals": "npm:30.2.0"
     "@ptomasroos/react-native-multi-slider": "git+https://github.com/sampie777/react-native-multi-slider.git#v2.3.2"
     "@react-native-clipboard/clipboard": "npm:1.16.3"
@@ -8951,7 +8951,7 @@ __metadata:
 
 "react-native-track-player@patch:react-native-track-player@npm%3A5.0.0-alpha0-nightly-359af5a12d712d3b685530aed9b9625865a25d74#~/.yarn/patches/react-native-track-player-npm-5.0.0-alpha0-nightly-359af5a12d712d3b685530aed9b9625865a25d74-9bd89e23a2.patch":
   version: 5.0.0-alpha0-nightly-359af5a12d712d3b685530aed9b9625865a25d74
-  resolution: "react-native-track-player@patch:react-native-track-player@npm%3A5.0.0-alpha0-nightly-359af5a12d712d3b685530aed9b9625865a25d74#~/.yarn/patches/react-native-track-player-npm-5.0.0-alpha0-nightly-359af5a12d712d3b685530aed9b9625865a25d74-9bd89e23a2.patch::version=5.0.0-alpha0-nightly-359af5a12d712d3b685530aed9b9625865a25d74&hash=569bd2"
+  resolution: "react-native-track-player@patch:react-native-track-player@npm%3A5.0.0-alpha0-nightly-359af5a12d712d3b685530aed9b9625865a25d74#~/.yarn/patches/react-native-track-player-npm-5.0.0-alpha0-nightly-359af5a12d712d3b685530aed9b9625865a25d74-9bd89e23a2.patch::version=5.0.0-alpha0-nightly-359af5a12d712d3b685530aed9b9625865a25d74&hash=37c511"
   peerDependencies:
     react: "*"
     react-native: "*"
@@ -8959,7 +8959,7 @@ __metadata:
   peerDependenciesMeta:
     shaka-player:
       optional: true
-  checksum: 10c0/3c4ca5125f829b9701efab85621e886220b5f03da6f1d708d1114ab6a223517bad8d1909769cde6f2ce5a00ef415698a8eeb4dc6dd48eaae9a79fd6ff91f41aa
+  checksum: 10c0/9baf40a6d3ebcefd56c654852f0113383bc43a90d4b02fe60707e0a6c00c337d29b5cd4fb13611b6d049e3b5ea96dad9321acd7eefcd5c292cdf402a363be271
   languageName: node
   linkType: hard
 
