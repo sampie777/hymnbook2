@@ -11,4 +11,15 @@
 
 -keepattributes LineNumberTable,SourceFile
 -renamesourcefileattribute SourceFile
--keep class io.realm.react.**
+
+# Realm JNI (looks up io.realm.react.util.SSLHelper and native callbacks via JNI)
+-keep class io.realm.react.** { *; }
+
+# react-native-config loads BuildConfig fields via reflection
+-keep class nl.sajansen.hymnbook2.BuildConfig { *; }
+
+# @stripe/stripe-react-native references optional compileOnly push-provisioning SDK
+-dontwarn com.stripe.android.pushProvisioning.**
+
+# React Native JNI (libreact_devsupportjni.so looks up CxxInspectorPackagerConnection via JNI at startup)
+-keep class com.facebook.react.devsupport.** { *; }
