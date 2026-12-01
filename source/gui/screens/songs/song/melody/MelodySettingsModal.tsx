@@ -3,6 +3,7 @@ import Settings from "../../../../../settings";
 import { isIOS } from "../../../../../logic/utils/utils.ts";
 import { AbcMelody } from "../../../../../logic/db/models/songs/AbcMelodies";
 import TrackPlayer from "react-native-track-player";
+import { AudioFiles } from "../../../../../logic/songs/audiofiles/audiofiles";
 import Icon from "react-native-vector-icons/FontAwesome5";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { ThemeContextProps, useTheme } from "../../../../components/providers/ThemeProvider";
@@ -53,7 +54,9 @@ const MelodySettingsModal: React.FC<Props> = ({
 
   useEffect(() => {
     Settings.songAudioPlaybackSpeed = songAudioPlaybackSpeed;
-    TrackPlayer.setRate(songAudioPlaybackSpeed);
+    if (AudioFiles.isPlayerInitialized()) {
+      TrackPlayer.setRate(songAudioPlaybackSpeed);
+    }
   }, [songAudioPlaybackSpeed]);
 
   const openPicker = () => {

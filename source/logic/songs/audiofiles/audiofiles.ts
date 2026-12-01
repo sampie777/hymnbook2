@@ -14,15 +14,21 @@ import Settings from "../../../settings";
 
 export namespace AudioFiles {
   let isInitialized = false;
+  let initPromise: Promise<boolean> | undefined;
+
+  export const isPlayerInitialized = () => isInitialized;
 
   export const fetchAll = (song: Song): Promise<SongAudio[]> => {
     return Server.fetchAudioFilesForSong(song);
   };
 
-  export const initPlayer = async () => {
+  export const initPlayer = async (): Promise<boolean> => {
     if (!isInitialized) {
+      initPromise ??= executeInForeGround(setupPlayer).finally(() => {
+        initPromise = undefined;
+      });
       try {
-        isInitialized = await executeInForeGround(setupPlayer);
+        isInitialized = await initPromise;
       } catch (error) {
         rollbar.error("Failed to init track player", sanitizeErrorForRollbar(error));
       }
@@ -36,6 +42,8 @@ export namespace AudioFiles {
         rollbar.error("Failed to set track player playback rate", sanitizeErrorForRollbar(error));
       }
     }
+
+    return isInitialized;
   };
 
   const setupPlayer = async (): Promise<boolean> => {

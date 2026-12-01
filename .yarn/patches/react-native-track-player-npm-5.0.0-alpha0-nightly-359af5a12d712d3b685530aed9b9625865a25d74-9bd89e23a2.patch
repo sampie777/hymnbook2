@@ -26,10 +26,26 @@ index 60b68719d15ae1587ae8930b0379910ac82c7d66..76cf1fae55919cbe6e3742939d5c57ad
  }
 +
 diff --git a/android/src/main/java/com/doublesymmetry/trackplayer/service/MusicService.kt b/android/src/main/java/com/doublesymmetry/trackplayer/service/MusicService.kt
-index b495b5a98d36c637409e7379ccf0d0a77507f0d0..5393be75786190aba891b82e3f6a8d09406f0183 100644
+index b495b5a98d36c637409e7379ccf0d0a77507f0d0..a1b2c3d4e5f678901234567890abcdef12345678 100644
 --- a/android/src/main/java/com/doublesymmetry/trackplayer/service/MusicService.kt
 +++ b/android/src/main/java/com/doublesymmetry/trackplayer/service/MusicService.kt
-@@ -104,9 +104,17 @@ class MusicService : HeadlessJsMediaService() {
+@@ -3,6 +3,7 @@ package com.doublesymmetry.trackplayer.service
+ import android.annotation.SuppressLint
+ import android.app.*
+ import android.content.Intent
++import android.content.pm.ServiceInfo
+ import android.graphics.Bitmap
+ import android.net.Uri
+ import android.os.Binder
+@@ -12,6 +13,7 @@ import android.os.IBinder
+ import android.provider.Settings
+ import android.view.KeyEvent
+ import androidx.annotation.MainThread
++import androidx.core.app.NotificationCompat
+ import androidx.annotation.OptIn
+ import androidx.media.utils.MediaConstants
+ import androidx.media3.common.C
+@@ -104,9 +106,17 @@ class MusicService : HeadlessJsMediaService() {
              data = Uri.parse("trackplayer://notification.click")
              action = Intent.ACTION_VIEW
          }
@@ -47,7 +63,93 @@ index b495b5a98d36c637409e7379ccf0d0a77507f0d0..5393be75786190aba891b82e3f6a8d09
              .setBitmapLoader(CacheBitmapLoader(CoilBitmapLoader(this)))
              // https://github.com/androidx/media/issues/1218
              .setSessionActivity(
-@@ -1031,3 +1039,4 @@ class MusicService : HeadlessJsMediaService() {
+@@ -162,21 +172,28 @@ class MusicService : HeadlessJsMediaService() {
+         }
+ 
+     private var latestOptions: Bundle? = null
+-    private var commandStarted = false
+ 
+     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+         onStartCommandIntentValid = intent != null
+         Timber.d("onStartCommand: ${intent?.action}, ${intent?.`package`}")
++        if (intent == null && startId > 0) {
++            startAndStopEmptyNotification()
++            stopSelf(startId)
++            return START_NOT_STICKY
++        }
+         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+             // HACK: this is not supposed to be here. I definitely screwed up. but Why?
+             onMediaKeyEvent(intent)
+         }
+-        // HACK: Why is onPlay triggering onStartCommand??
+-        if (!commandStarted) {
+-            commandStarted = true
+-            super.onStartCommand(intent, flags, startId)
++        super.onStartCommand(intent, flags, startId)
++        if (intent != null && (!::player.isInitialized || player.currentItem == null)) {
++            startAndStopEmptyNotification()
++        }
++        return if (appKilledPlaybackBehavior == AppKilledPlaybackBehavior.STOP_PLAYBACK_AND_REMOVE_NOTIFICATION) {
++            START_NOT_STICKY
++        } else {
++            START_STICKY
+         }
+-        return START_STICKY
+     }
+ 
+     @MainThread
+@@ -713,8 +730,48 @@ class MusicService : HeadlessJsMediaService() {
+     }
+ 
+     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+-        // https://github.com/androidx/media/issues/843#issuecomment-1860555950
+-        super.onUpdateNotification(session, true)
++        try {
++            super.onUpdateNotification(session, startInForegroundRequired && ::player.isInitialized)
++        } catch (error: Exception) {
++            Timber.e(error, "Failed to update notification")
++        }
++    }
++
++    private fun startAndStopEmptyNotification() {
++        try {
++            val channelId = "track_player_service_init"
++            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
++                val channel = NotificationChannel(
++                    channelId,
++                    "Audio Playback",
++                    NotificationManager.IMPORTANCE_LOW
++                )
++                getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
++            }
++            val icon = if (applicationInfo.icon != 0) applicationInfo.icon else android.R.drawable.ic_media_play
++            val notificationBuilder = NotificationCompat.Builder(this, channelId)
++                .setContentTitle("")
++                .setContentText("")
++                .setSmallIcon(icon)
++                .setSilent(true)
++            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
++                notificationBuilder.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
++            }
++            val notification = notificationBuilder.build()
++            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
++                startForeground(EMPTY_NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
++            } else {
++                startForeground(EMPTY_NOTIFICATION_ID, notification)
++            }
++            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
++                stopForeground(STOP_FOREGROUND_REMOVE)
++            } else {
++                @Suppress("DEPRECATION")
++                stopForeground(true)
++            }
++        } catch (error: Exception) {
++            Timber.e(error, "Failed to start/stop empty foreground notification")
++        }
+     }
+ 
+     @MainThread
+@@ -1031,3 +1088,4 @@ class MusicService : HeadlessJsMediaService() {
          const val DEFAULT_STOP_FOREGROUND_GRACE_PERIOD = 5
      }
  }

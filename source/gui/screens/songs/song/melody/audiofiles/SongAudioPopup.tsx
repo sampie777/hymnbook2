@@ -73,6 +73,12 @@ const SongAudioPopup: React.FC<Props> = ({ song, selectedMelody, onClose }) => {
     const item = selectedItem;
     if (item === undefined) return;
 
+    const initialized = await AudioFiles.initPlayer();
+    if (!initialized) {
+      Alert.alert("Failed to load audio", "Could not initialize the audio player.");
+      return;
+    }
+
     const jwt = ServerAuth.getJwt();
     const track = {
       url: api.songs.audio.single(item),

@@ -11,6 +11,7 @@ import TrackPlayer, {
   useTrackPlayerEvents
 } from "react-native-track-player";
 import { Song } from "../../../../../../logic/db/models/songs/Songs";
+import { AudioFiles } from "../../../../../../logic/songs/audiofiles/audiofiles";
 import { rollbar } from "../../../../../../logic/rollbar";
 import Animated, {
   Easing as ReAnimatedEasing,
@@ -106,10 +107,15 @@ const AudioPlayerControls: React.FC<Props> = ({ song, showMelodySettings }) => {
   };
 
   const stop = async () => {
+    if (!AudioFiles.isPlayerInitialized()) return;
     await TrackPlayer.reset();
   };
 
   const checkIfControlsShouldBeVisible = async () => {
+    if (!AudioFiles.isPlayerInitialized()) {
+      setShouldBeVisible(false);
+      return;
+    }
     const queue = await TrackPlayer.getQueue();
     setShouldBeVisible(queue.length > 0);
   };

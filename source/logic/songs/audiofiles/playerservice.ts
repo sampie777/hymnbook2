@@ -4,12 +4,16 @@ export const trackPlayerInit = async () => {
   try {
     TrackPlayer.addEventListener(Event.RemotePlay, async () => {
       // Don't fire up the player when there's nothing to play
-      const queue = await TrackPlayer.getQueue();
-      if (queue.length == 0) {
-        await TrackPlayer.reset()
-        return;
+      try {
+        const queue = await TrackPlayer.getQueue();
+        if (queue.length == 0) {
+          await TrackPlayer.reset();
+          return;
+        }
+        TrackPlayer.play();
+      } catch {
+        // Player not initialized yet
       }
-      TrackPlayer.play()
     });
     TrackPlayer.addEventListener(Event.RemotePause, () => TrackPlayer.pause());
     TrackPlayer.addEventListener(Event.RemoteStop, () => TrackPlayer.stop());

@@ -5,7 +5,6 @@ import Db from "./db/db";
 import Settings from "../settings";
 import { ThemeContextProps } from "../gui/components/providers/ThemeProvider";
 import { sanitizeErrorForRollbar } from "./utils/utils.ts";
-import { AudioFiles } from "./songs/audiofiles/audiofiles";
 import { SongDbPatch } from "./db/patches/songs";
 import { DocumentDbPatch } from "./db/patches/documents";
 import { SettingsDbPatch } from "./db/patches/settings/patching";
@@ -40,8 +39,6 @@ export const initSettingsDatabase = (theme?: ThemeContextProps) =>
         && Settings.authClientName != null && Settings.authClientName.length > 0) {
         rollbar.setPerson(Settings.authClientName);
       }
-
-      AudioFiles.initPlayer();
     });
 
 export const initSongDatabase = () =>
