@@ -133,7 +133,7 @@ const MelodySettingsModal: React.FC<Props> = ({
                            setShowMelodyForAllVerses?.(false);
                          }} />
 
-        <SwitchComponent title={"Align lyrics center"}
+        <SwitchComponent title={"Center align lyrics"}
                          isVisible={true}
                          value={melodyTextAlignment == MelodyTextAlignment.Center}
                          onPress={() => {
