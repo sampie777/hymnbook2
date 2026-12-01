@@ -15,6 +15,16 @@ on:
           - bundle
           - apk
           - both
+      release_github:
+        description: 'Release APK to GitHub (pre-release)'
+        required: false
+        default: false
+        type: boolean
+      release_google:
+        description: 'Release bundle (.aab) to Google Play (Open Testing)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -80,7 +90,7 @@ jobs:
 
       # Build both APK and Bundle (.aab) on release tags or when chosen via manual dispatch
       - name: Build Android Release Bundle (.aab)
-        if: ${{ startsWith(github.ref, 'refs/tags/v') || github.event.inputs.build_type == 'bundle' || github.event.inputs.build_type == 'both' || github.event_name != 'workflow_dispatch' }}
+        if: ${{ startsWith(github.ref, 'refs/tags/v') || github.event.inputs.build_type == 'bundle' || github.event.inputs.build_type == 'both' || github.event.inputs.release_google == 'true' || github.event_name != 'workflow_dispatch' }}
         run: cd android && ./gradlew bundleRelease --no-daemon --stacktrace
         env:
           ORG_GRADLE_PROJECT_HYMNBOOK_UPLOAD_STORE_FILE: ${{ github.workspace }}/android/app/release.keystore
@@ -89,7 +99,7 @@ jobs:
           ORG_GRADLE_PROJECT_HYMNBOOK_UPLOAD_KEY_PASSWORD: ${{ secrets.HYMNBOOK_UPLOAD_KEY_PASSWORD }}
 
       - name: Build Android Release APK (.apk)
-        if: ${{ startsWith(github.ref, 'refs/tags/v') || github.event.inputs.build_type == 'apk' || github.event.inputs.build_type == 'both' || github.event_name != 'workflow_dispatch' }}
+        if: ${{ startsWith(github.ref, 'refs/tags/v') || github.event.inputs.build_type == 'apk' || github.event.inputs.build_type == 'both' || github.event.inputs.release_github == 'true' || github.event_name != 'workflow_dispatch' }}
         run: cd android && ./gradlew assembleRelease --no-daemon
         env:
           ORG_GRADLE_PROJECT_HYMNBOOK_UPLOAD_STORE_FILE: ${{ github.workspace }}/android/app/release.keystore
@@ -99,7 +109,7 @@ jobs:
 
       # Ensure mapping.txt exists even when R8/ProGuard is disabled so Play Store has a deobfuscation file
       - name: Ensure ProGuard mapping.txt exists
-        if: ${{ startsWith(github.ref, 'refs/tags/v') || github.event.inputs.build_type == 'bundle' || github.event.inputs.build_type == 'both' || github.event_name != 'workflow_dispatch' }}
+        if: ${{ startsWith(github.ref, 'refs/tags/v') || github.event.inputs.build_type == 'bundle' || github.event.inputs.build_type == 'both' || github.event.inputs.release_google == 'true' || github.event_name != 'workflow_dispatch' }}
         run: |
           MAPPING_FILE="android/app/build/outputs/mapping/release/mapping.txt"
           if [ ! -f "$MAPPING_FILE" ]; then
@@ -117,13 +127,28 @@ jobs:
             android/app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: warn
 
-      # When a release tag is pushed (e.g. v1.34.0 via release.sh), create/update the GitHub Release as pre-release and attach the APK
+      # Determine release tag from pushed tag or package.json version when manually triggered on a branch
+      - name: Determine release tag
+        id: release_tag
+        if: ${{ startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_github == 'true' || (github.event.inputs.release_google == 'true' && env.PLAY_STORE_JSON_KEY != '') }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG_NAME="${GITHUB_REF_NAME}"
+          else
+            PKG_VERSION=$(node -p "require('./package.json').version")
+            TAG_NAME="v${PKG_VERSION}"
+          fi
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release tag: ${TAG_NAME}"
+
+      # When a release tag is pushed (e.g. v1.34.0 via release.sh) or manual release_github is enabled, create/update the GitHub Release as pre-release and attach the APK
       - name: Create GitHub Pre-Release with APK
-        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        if: ${{ startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_github == 'true' }}
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ github.ref_name }}
-          name: ${{ github.ref_name }}
+          tag_name: ${{ steps.release_tag.outputs.tag_name }}
+          name: ${{ steps.release_tag.outputs.tag_name }}
+          target_commitish: ${{ github.sha }}
           prerelease: true
           generate_release_notes: true
           files: |
@@ -133,15 +158,16 @@ jobs:
 
       # Generate dynamic release notes from commits between previous and current release tag (capped to 500 chars for Play Store limit)
       - name: Generate Google Play Release Notes
-        if: ${{ startsWith(github.ref, 'refs/tags/v') && env.PLAY_STORE_JSON_KEY != '' }}
+        if: ${{ (startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_google == 'true') && env.PLAY_STORE_JSON_KEY != '' }}
         run: |
           mkdir -p distribution/whatsnew
-          PREV_TAG=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
-          echo "Current Tag: ${GITHUB_REF_NAME}"
+          TAG_NAME="${{ steps.release_tag.outputs.tag_name }}"
+          PREV_TAG=$(git describe --tags --abbrev=0 "HEAD^" 2>/dev/null || true)
+          echo "Current Tag: ${TAG_NAME}"
           echo "Previous Tag: ${PREV_TAG}"
 
           if [ -n "$PREV_TAG" ]; then
-            COMMITS=$(git log "${PREV_TAG}..${GITHUB_REF_NAME}" --no-merges --pretty=format:"- %s" | grep -v -E "(- version release:|- next development version)" || true)
+            COMMITS=$(git log "${PREV_TAG}..HEAD" --no-merges --pretty=format:"- %s" | grep -v -E "(- version release:|- next development version)" || true)
           else
             COMMITS=$(git log -n 10 --no-merges --pretty=format:"- %s" | grep -v -E "(- version release:|- next development version)" || true)
           fi
@@ -175,7 +201,7 @@ jobs:
 
       # Automatically publish .aab to Google Play Store (Open Testing / beta track) if service account secret is provided
       - name: Upload .aab to Google Play (Open Testing track)
-        if: ${{ startsWith(github.ref, 'refs/tags/v') && env.PLAY_STORE_JSON_KEY != '' }}
+        if: ${{ (startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_google == 'true') && env.PLAY_STORE_JSON_KEY != '' }}
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_STORE_JSON_KEY }}
