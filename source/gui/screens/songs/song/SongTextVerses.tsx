@@ -1,5 +1,5 @@
-import React, { memo, useCallback, useRef } from "react";
-import { LayoutChangeEvent, StyleSheet } from "react-native";
+import React, { memo, useRef } from "react";
+import { GestureResponderEvent, LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
 import Animated, { SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { Verse } from "../../../../logic/db/models/songs/Songs";
 import Settings from "../../../../settings";
@@ -7,7 +7,6 @@ import { isVerseInList } from "../../../../logic/songs/versePicker";
 import { getVerseType, VerseType } from "../../../../logic/songs/utils";
 import { SongProcessor } from "../../../../logic/songs/songProcessor";
 import { ThemeContextProps, useTheme } from "../../../components/providers/ThemeProvider";
-import { NativeSyntheticEvent, TextLayoutEventData } from "react-native/Libraries/Types/CoreEventTypes";
 import { renderTextWithCustomReplacements } from "../../../components/utils";
 import { AnimatedSafeText } from "../../../components/SafeText";
 import { isAndroid } from "../../../../logic/utils/utils.ts";
@@ -21,6 +20,11 @@ interface SongTextVersesProps {
   highlightProgress?: SharedValue<number>;
   onVerseOffset?: (verse: Verse, y: number) => void;
   onLayout?: (e: LayoutChangeEvent) => void;
+  freeSelectVerseId?: number | null;
+  isMultiSelectMode?: boolean;
+  selectedCopyVerseIds?: Set<number>;
+  onVerseLongPress?: (verse: Verse, event: GestureResponderEvent) => void;
+  onVersePress?: (verse: Verse) => void;
 }
 
 const SongTextVerses: React.FC<SongTextVersesProps> = ({
@@ -31,16 +35,22 @@ const SongTextVerses: React.FC<SongTextVersesProps> = ({
                                                          highlightProgress,
                                                          onVerseOffset,
                                                          onLayout,
+                                                         freeSelectVerseId,
+                                                         isMultiSelectMode = false,
+                                                         selectedCopyVerseIds,
+                                                         onVerseLongPress,
+                                                         onVersePress,
                                                        }) => {
-  const styles = createStyles(useTheme());
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const highlightAnimatedStyle = useHighlightAnimatedStyle(highlightProgress);
   const containerYRef = useRef(0);
   const relativeOffsetsRef = useRef<Map<number, number>>(new Map());
 
   const animatedStyle = {
-    container: useAnimatedStyle(() => ({
+    verseContainer: useAnimatedStyle(() => ({
       paddingTop: scale.value * VerseStyleValues.container.paddingTop,
-      paddingBottom: scale.value * (isAndroid ? 34.5 : VerseStyleValues.container.paddingBottom)
+      paddingBottom: scale.value * (isAndroid ? 34 : VerseStyleValues.container.paddingBottom)
     })),
     title: useAnimatedStyle(() => ({
       fontSize: scale.value * VerseStyleValues.title.fontSize,
@@ -54,9 +64,6 @@ const SongTextVerses: React.FC<SongTextVersesProps> = ({
       fontSize: scale.value * VerseStyleValues.text.fontSize,
       lineHeight: scale.value * VerseStyleValues.text.lineHeight,
     })),
-    verseSpacer: useAnimatedStyle(() => ({
-      lineHeight: scale.value * 20,
-    }))
   };
 
   const styleForVerseType = (type: VerseType) => {
@@ -85,11 +92,10 @@ const SongTextVerses: React.FC<SongTextVersesProps> = ({
 
   const notifyVerseOffsets = (containerY: number) => {
     if (!onVerseOffset) return;
-    const paddingTop = scale.value * VerseStyleValues.container.paddingTop;
     verses.forEach((verse) => {
       const relY = relativeOffsetsRef.current.get(verse.index);
       if (relY !== undefined) {
-        onVerseOffset(verse, containerY + paddingTop + relY);
+        onVerseOffset(verse, containerY + relY);
       }
     });
   };
@@ -105,97 +111,119 @@ const SongTextVerses: React.FC<SongTextVersesProps> = ({
     }
   };
 
-  const onTextLayout = useCallback((e: NativeSyntheticEvent<TextLayoutEventData>) => {
-    if (verses.length === 0) return;
-    const lines = e.nativeEvent.lines;
-    if (!lines || lines.length === 0) return;
+  const handleVerseLayout = (verse: Verse, e: LayoutChangeEvent) => {
+    const relY = e.nativeEvent.layout.y;
+    relativeOffsetsRef.current.set(verse.index, relY);
+    onVerseOffset?.(verse, containerYRef.current + relY);
+  };
 
-    const newRelativeOffsets = new Map<number, number>();
-    let lineCursor = 0;
-    verses.forEach((verse, idx) => {
-      if (idx === 0) {
-        newRelativeOffsets.set(verse.index, 0);
-      }
-      const displayName = SongProcessor.verseShortName(verse);
-      const matchPrefix = displayName.length > 0 ? displayName : verse.content.split("\n")[0].trim().slice(0, 10);
+  const renderVerseBody = (verse: Verse, isSelected: boolean, displayName: string, isFreeSelect: boolean) => {
+    const contentNode = highlightText == null
+      ? verse.content
+      : renderTextWithCustomReplacements(
+        verse.content,
+        highlightText,
+        createHighlightedTextComponent
+      );
 
-      while (lineCursor < lines.length) {
-        const line = lines[lineCursor];
-        if (line.text.trim().startsWith(matchPrefix)) {
-          newRelativeOffsets.set(verse.index, line.y);
-          lineCursor++;
-          break;
-        }
-        lineCursor++;
-      }
+    if (isFreeSelect) {
+      return (
+        <AnimatedSafeText selectable={true} textBreakStrategy="balanced">
+          {displayName.length === 0 ? null : (
+            <AnimatedSafeText
+              style={[
+                styles.title,
+                specificStyleForTitle(verse, isSelected),
+                animatedStyle.title,
+                styleForVerseType(getVerseType(verse))
+              ]}
+            >
+              {displayName + "\n"}
+            </AnimatedSafeText>
+          )}
+          <AnimatedSafeText style={[styles.text, animatedStyle.text]}>
+            {contentNode}
+          </AnimatedSafeText>
+        </AnimatedSafeText>
+      );
+    }
 
-      if (!newRelativeOffsets.has(verse.index) && idx > 0) {
-        const prevRelY = newRelativeOffsets.get(verses[idx - 1].index) ?? 0;
-        newRelativeOffsets.set(verse.index, prevRelY + 50);
-      }
-    });
-
-    relativeOffsetsRef.current = newRelativeOffsets;
-    notifyVerseOffsets(containerYRef.current);
-  }, [verses, onVerseOffset, scale]);
+    return (
+      <>
+        {displayName.length === 0 ? null : (
+          <AnimatedSafeText
+            style={[
+              styles.title,
+              specificStyleForTitle(verse, isSelected),
+              animatedStyle.title,
+              styleForVerseType(getVerseType(verse))
+            ]}
+          >
+            {displayName}
+          </AnimatedSafeText>
+        )}
+        <AnimatedSafeText
+          style={[styles.text, animatedStyle.text]}
+          textBreakStrategy="balanced"
+        >
+          {contentNode}
+        </AnimatedSafeText>
+      </>
+    );
+  };
 
   return (
-    <Animated.View
-      style={[styles.container, animatedStyle.container]}
-      onLayout={handleContainerLayout}
-    >
-      <AnimatedSafeText
-        selectable={Settings.enableTextSelection}
-        onTextLayout={onTextLayout}
-        textBreakStrategy="balanced"
-      >
-        {verses.map((verse, index) => {
-          const isSelected = isVerseInList(selectedVerses, verse);
-          const displayName = SongProcessor.verseShortName(verse);
-          const isLastVerse = index === verses.length - 1;
+    <Animated.View style={styles.container} onLayout={handleContainerLayout}>
+      {verses.map((verse) => {
+        const isSelected = isVerseInList(selectedVerses, verse);
+        const displayName = SongProcessor.verseShortName(verse);
+        const isFreeSelect = freeSelectVerseId === verse.id;
+        const isCopySelected = isMultiSelectMode && Boolean(selectedCopyVerseIds?.has(verse.id));
+        const highlightBoxStyle = (isFreeSelect || isCopySelected) ? styles.verseHighlightBox : undefined;
 
-          return (
-            <React.Fragment key={verse.id.toString()}>
-              {displayName.length === 0 ? null : (
-                <AnimatedSafeText
-                  style={[
-                    styles.title,
-                    specificStyleForTitle(verse, isSelected),
-                    animatedStyle.title,
-                    styleForVerseType(getVerseType(verse))
-                  ]}
-                >
-                  {displayName + "\n"}
-                </AnimatedSafeText>
-              )}
-
-              <AnimatedSafeText style={[styles.text, animatedStyle.text]}>
-                {highlightText == null
-                  ? verse.content
-                  : renderTextWithCustomReplacements(
-                    verse.content,
-                    highlightText,
-                    createHighlightedTextComponent
-                  )}
-              </AnimatedSafeText>
-
-              {isLastVerse ? null : (
-                <AnimatedSafeText style={[ animatedStyle.verseSpacer]}>
-                  {"\n\n\n"}
-                </AnimatedSafeText>
-              )}
-            </React.Fragment>
-          );
-        })}
-      </AnimatedSafeText>
+        return (
+          <Animated.View
+            key={verse.id.toString()}
+            style={animatedStyle.verseContainer}
+            onLayout={(e) => handleVerseLayout(verse, e)}
+          >
+            {isFreeSelect ? (
+              <View style={[styles.verseBox, highlightBoxStyle]}>
+                {renderVerseBody(verse, isSelected, displayName, true)}
+              </View>
+            ) : (
+              <Pressable
+                style={[styles.verseBox, highlightBoxStyle]}
+                disabled={!Settings.enableTextSelection && !isMultiSelectMode}
+                onLongPress={(e) => onVerseLongPress?.(verse, e)}
+                onPress={() => onVersePress?.(verse)}
+              >
+                {renderVerseBody(verse, isSelected, displayName, false)}
+              </Pressable>
+            )}
+          </Animated.View>
+        );
+      })}
     </Animated.View>
   );
 };
 
 export default memo(SongTextVerses);
 
-const createStyles = ({ colors, fontFamily }: ThemeContextProps) => StyleSheet.create({
+const createStyles = ({ colors, fontFamily, isDark }: ThemeContextProps) => StyleSheet.create({
   container: {},
+  verseBox: {
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    marginHorizontal: -8,
+    borderRadius: 6,
+    borderLeftWidth: 3,
+    borderLeftColor: "transparent",
+  },
+  verseHighlightBox: {
+    borderLeftColor: colors.primary.default,
+    backgroundColor: isDark ? "rgba(30, 144, 255, 0.16)" : "rgba(30, 144, 255, 0.1)",
+  },
   title: {
     color: colors.verseTitle,
     textTransform: "lowercase",

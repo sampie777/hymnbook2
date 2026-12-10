@@ -22,9 +22,13 @@ import {
   loadSongWithUuidOrId,
   storeLastUsedMelody
 } from "../../../../logic/songs/utils";
+import Clipboard from "@react-native-clipboard/clipboard";
+import { SongProcessor } from "../../../../logic/songs/songProcessor";
 import { hash, isIOS, keepScreenAwake, sanitizeErrorForRollbar } from "../../../../logic/utils/utils.ts";
 import {
   Alert,
+  BackHandler,
+  GestureResponderEvent,
   LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -49,6 +53,7 @@ import MelodySettingsModal from "./melody/MelodySettingsModal.tsx";
 import Header from "./Header.tsx";
 import Footer from "./Footer.tsx";
 import SongTextVerses from "./SongTextVerses";
+import { VerseContextMenu, VerseMenuState, VerseSelectionBar } from "./VerseSelectionOverlay";
 import config from "../../../../config.ts";
 
 
@@ -83,9 +88,25 @@ const SongDisplayScreen: React.FC<ComponentProps> = ({ route, navigation }) => {
   const [showingMelodyVerseIds, setShowingMelodyVerseIds] = useState<Set<number>>(new Set());
   const [isHidingMelody, setIsHidingMelody] = useState(false);
   const hideTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [menuState, setMenuState] = useState<VerseMenuState | null>(null);
+  const [freeSelectVerseId, setFreeSelectVerseId] = useState<number | null>(null);
+  const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
+  const [selectedCopyVerseIds, setSelectedCopyVerseIds] = useState<Set<number>>(new Set());
+  const [copiedMessage, setCopiedMessage] = useState<string | null>(null);
+  const copiedTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const clearVerseSelectionState = useCallback(() => {
+    setMenuState(null);
+    setFreeSelectVerseId(null);
+    setIsMultiSelectMode(false);
+    setSelectedCopyVerseIds(new Set());
+  }, []);
 
   useEffect(() => {
     preloadMelodyFonts();
+    return () => {
+      if (copiedTimeoutRef.current) clearTimeout(copiedTimeoutRef.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -132,6 +153,21 @@ const SongDisplayScreen: React.FC<ComponentProps> = ({ route, navigation }) => {
     return onBlur;
   }, [route.params.id, route.params.uuid]));
 
+  useFocusEffect(React.useCallback(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (menuState) {
+        setMenuState(null);
+        return true;
+      }
+      if (freeSelectVerseId != null || isMultiSelectMode) {
+        clearVerseSelectionState();
+        return true;
+      }
+      return false;
+    });
+    return () => subscription.remove();
+  }, [menuState, freeSelectVerseId, isMultiSelectMode, clearVerseSelectionState]));
+
   const onFocus = () => {
     keepScreenAwake(Settings.keepScreenAwake);
     loadSong();
@@ -141,12 +177,15 @@ const SongDisplayScreen: React.FC<ComponentProps> = ({ route, navigation }) => {
     keepScreenAwake(false);
     setIsHidingMelody(false);
     if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+    clearVerseSelectionState();
+    setCopiedMessage(null);
     setSong(undefined);
     history.setSong(undefined);
   };
 
   useEffect(() => {
     verseOffsets.current = {};
+    clearVerseSelectionState();
     history.setSong(song);
     history.setSongListItem(SongList.getSongAtIndex(route.params.songListIndex));
 
@@ -609,6 +648,112 @@ const SongDisplayScreen: React.FC<ComponentProps> = ({ route, navigation }) => {
     setIsMelodyLoading(firstVerseId !== undefined && !showingMelodyVerseIds.has(firstVerseId));
   }, [song, melodyVerseIds, showingMelodyVerseIds, showMelody, selectedMelody]);
 
+  const showCopiedToast = useCallback((message: string) => {
+    setCopiedMessage(message);
+    if (copiedTimeoutRef.current) clearTimeout(copiedTimeoutRef.current);
+    copiedTimeoutRef.current = setTimeout(() => {
+      setCopiedMessage(null);
+    }, 2000);
+  }, []);
+
+  const formatVersesForCopy = (versesToCopy: Verse[]) => {
+    const songName = song?.name?.trim();
+    const formattedVerses = versesToCopy
+      .map((verse) => {
+        const name = SongProcessor.verseShortName(verse);
+        if (versesToCopy.length === 1 && songName && /\d/.test(songName)) {
+          const header = name ? `${songName}: ${name}` : songName;
+          return `${header}\n${verse.content}`;
+        }
+        return name ? `${name}\n${verse.content}` : verse.content;
+      })
+      .join("\n\n");
+
+    if (versesToCopy.length > 1 && songName) {
+      return `${songName}\n${formattedVerses}`;
+    }
+
+    return formattedVerses;
+  };
+
+  const handleVerseOffset = useCallback((verse: Verse, y: number) => {
+    if (verseOffsets.current) verseOffsets.current[verse.index] = y;
+  }, []);
+
+  const handleVerseLongPress = useCallback((verse: Verse, event: GestureResponderEvent) => {
+    if (!Settings.enableTextSelection) return;
+    setMenuState({
+      verse,
+      x: event.nativeEvent.pageX,
+      y: event.nativeEvent.pageY,
+    });
+  }, []);
+
+  const handleVersePress = useCallback((verse: Verse) => {
+    if (!isMultiSelectMode) {
+      if (freeSelectVerseId !== null) {
+        setFreeSelectVerseId(null);
+      }
+      return;
+    }
+
+    setSelectedCopyVerseIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(verse.id)) {
+        next.delete(verse.id);
+      } else {
+        next.add(verse.id);
+      }
+      return next;
+    });
+  }, [isMultiSelectMode, freeSelectVerseId]);
+
+  const handleFreeSelectText = (verse: Verse) => {
+    setMenuState(null);
+    setIsMultiSelectMode(false);
+    setSelectedCopyVerseIds(new Set());
+    setFreeSelectVerseId(verse.id);
+  };
+
+  const handleSelectMultipleVerses = (verse: Verse) => {
+    setMenuState(null);
+    setFreeSelectVerseId(null);
+    setIsMultiSelectMode(true);
+    setSelectedCopyVerseIds(new Set([verse.id]));
+  };
+
+  const handleCopyVerse = (verse: Verse) => {
+    setMenuState(null);
+    Clipboard.setString(formatVersesForCopy([verse]));
+    showCopiedToast("Verse copied");
+  };
+
+  const getSelectableVerses = () => {
+    if (!song?.verses) return [];
+    if (!showMelody && !isHidingMelody) return song.verses;
+    return song.verses.filter(v => !readyMelodyVerseIds.has(v.id));
+  };
+
+  const handleToggleSelectAll = () => {
+    const selectableVerses = getSelectableVerses();
+    const allSelected = selectableVerses.length > 0 && selectableVerses.every(v => selectedCopyVerseIds.has(v.id));
+    if (allSelected) {
+      setSelectedCopyVerseIds(new Set());
+      return;
+    }
+    setSelectedCopyVerseIds(new Set(selectableVerses.map(v => v.id)));
+  };
+
+  const handleCopySelected = () => {
+    if (!song?.verses) return;
+    const versesToCopy = song.verses.filter(v => selectedCopyVerseIds.has(v.id));
+    if (versesToCopy.length === 0) return;
+
+    Clipboard.setString(formatVersesForCopy(versesToCopy));
+    clearVerseSelectionState();
+    showCopiedToast(versesToCopy.length === 1 ? "1 verse copied" : `${versesToCopy.length} verses copied`);
+  };
+
   const renderVerses = () => {
     if (!song?.verses || song.verses.length === 0) return null;
 
@@ -623,9 +768,12 @@ const SongDisplayScreen: React.FC<ComponentProps> = ({ route, navigation }) => {
           selectedVerses={selectedVerses}
           highlightText={highlightText}
           highlightProgress={highlightProgress}
-          onVerseOffset={(verse, y) => {
-            if (verseOffsets.current) verseOffsets.current[verse.index] = y;
-          }}
+          onVerseOffset={handleVerseOffset}
+          freeSelectVerseId={freeSelectVerseId}
+          isMultiSelectMode={isMultiSelectMode}
+          selectedCopyVerseIds={selectedCopyVerseIds}
+          onVerseLongPress={handleVerseLongPress}
+          onVersePress={handleVersePress}
         />
       );
     }
@@ -645,9 +793,12 @@ const SongDisplayScreen: React.FC<ComponentProps> = ({ route, navigation }) => {
           selectedVerses={selectedVerses}
           highlightText={highlightText}
           highlightProgress={highlightProgress}
-          onVerseOffset={(verse, y) => {
-            if (verseOffsets.current) verseOffsets.current[verse.index] = y;
-          }}
+          onVerseOffset={handleVerseOffset}
+          freeSelectVerseId={freeSelectVerseId}
+          isMultiSelectMode={isMultiSelectMode}
+          selectedCopyVerseIds={selectedCopyVerseIds}
+          onVerseLongPress={handleVerseLongPress}
+          onVersePress={handleVersePress}
         />
       );
       textBuffer = [];
@@ -688,6 +839,9 @@ const SongDisplayScreen: React.FC<ComponentProps> = ({ route, navigation }) => {
   }, [song?.verses, showMelody, selectedMelody, melodyVerseIds, readyMelodyVerseIds]);
 
   const ScrollView = Settings.useNativeFlatList ? NativeScrollView : GestureScrollView;
+  const freeSelectVerse = freeSelectVerseId == null ? undefined : song?.verses?.find(v => v.id === freeSelectVerseId);
+  const selectableVerses = getSelectableVerses();
+  const allSelectableVersesSelected = selectableVerses.length > 0 && selectableVerses.every(v => selectedCopyVerseIds.has(v.id));
 
   return <View style={{ flex: 1 }}>
     {!showSongAudioModal || song === undefined ? undefined :
@@ -714,8 +868,28 @@ const SongDisplayScreen: React.FC<ComponentProps> = ({ route, navigation }) => {
         setMelodyTextAlignment={setMelodyTextAlignment} />
     }
 
+    <VerseContextMenu
+      menuState={menuState}
+      onClose={() => setMenuState(null)}
+      onFreeSelectText={handleFreeSelectText}
+      onSelectMultipleVerses={handleSelectMultipleVerses}
+      onCopyVerse={handleCopyVerse}
+    />
+
     <GestureDetector gesture={pinchGesture}>
       <View style={styles.container}>
+        <VerseSelectionBar
+          freeSelectVerse={freeSelectVerse}
+          isMultiSelectMode={isMultiSelectMode}
+          selectedCount={selectedCopyVerseIds.size}
+          allSelected={allSelectableVersesSelected}
+          copiedMessage={copiedMessage}
+          onExitFreeSelect={clearVerseSelectionState}
+          onToggleSelectAll={handleToggleSelectAll}
+          onCopySelected={handleCopySelected}
+          onCancelMultiSelect={clearVerseSelectionState}
+        />
+
         <GestureDetector gesture={tapGesture}>
           <ReAnimated.View
             style={[
