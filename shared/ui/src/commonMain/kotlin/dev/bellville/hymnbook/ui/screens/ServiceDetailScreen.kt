@@ -26,6 +26,7 @@ import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Plus
+import com.composables.icons.lucide.QrCode
 import com.composables.icons.lucide.Share2
 import com.composables.icons.lucide.X
 import com.composeunstyled.Text
@@ -145,7 +146,18 @@ fun ServiceDetailScreen(app: AppViewModel, route: Route.Service, toast: ToastHos
             }
         }
 
-        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Button(
+                text = words.showQrCode,
+                onClick = { app.navigate(Route.ServiceQr(service.id)) },
+                modifier = Modifier.fillMaxWidth(),
+                variant = dev.bellville.hymnbook.designsystem.components.ButtonVariant.Outline,
+                size = ButtonSize.Large,
+                leadingIcon = Lucide.QrCode,
+            )
             Button(
                 text = if (resolved.isEmpty()) words.addHymns else words.addMoreHymns,
                 onClick = { app.navigate(Route.ServicePicker(service.id)) },

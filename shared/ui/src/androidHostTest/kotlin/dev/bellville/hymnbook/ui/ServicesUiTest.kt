@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -13,6 +14,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import dev.bellville.hymnbook.core.di.HymnJson
+import dev.bellville.hymnbook.core.events.ServiceEvent
+import dev.bellville.hymnbook.core.events.ServiceQr
+import dev.bellville.hymnbook.core.share.IncomingQrBus
+import dev.bellville.hymnbook.core.songs.SongListEntry
 import dev.bellville.hymnbook.core.di.coreModule
 import dev.bellville.hymnbook.core.model.Song
 import dev.bellville.hymnbook.core.model.SongBundle
@@ -40,6 +45,7 @@ import org.junit.rules.TestRule
 import org.junit.runner.Description
 import org.junit.runner.RunWith
 import org.junit.runners.model.Statement
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -106,7 +112,7 @@ class ServicesUiTest {
         }
     }
 
-    private fun startApp() {
+    private fun startApp(keyValueStore: KeyValueStore = InMemoryKeyValueStore()) {
         startKoin {
             allowOverride(true)
             modules(
@@ -115,7 +121,7 @@ class ServicesUiTest {
                 module {
                     single<Json> { HymnJson }
                     single<HymnTransport> { fakeTransport }
-                    single<KeyValueStore> { InMemoryKeyValueStore() }
+                    single<KeyValueStore> { keyValueStore }
                     single<BundleCache> { InMemoryBundleCache(listOf(fixture)) }
                     single<SeedBundles> { NoSeedBundles() }
                     single<TextSharer> { NoTextSharer() }
@@ -238,6 +244,67 @@ class ServicesUiTest {
         waitForText("UPCOMING")
         waitForText("PAST")
         capture("17-services-upcoming-past")
+    }
+
+    @Test
+    fun serviceQrScreenShowsTheCodeAndShareActions() {
+        val store = InMemoryKeyValueStore()
+        val event = ServiceEvent(
+            id = "e-qr",
+            name = "Sunday morning service",
+            date = "2026-12-20",
+            time = "09:00",
+            songs = listOf(SongListEntry("bundle-test", "s-1"), SongListEntry("bundle-test", "s-12")),
+        )
+        kotlinx.coroutines.runBlocking {
+            val text = ServiceQr.encode(event) { "TB" }
+            store.put("serviceEvents", """[{"id":"e-qr","name":"Sunday morning service","date":"2026-12-20","time":"09:00","songs":[{"bundleUuid":"bundle-test","songUuid":"s-1"},{"bundleUuid":"bundle-test","songUuid":"s-12"}]}]""")
+            // Keep the encoded text for a sanity check that the screen's payload decodes.
+            assertTrue(text.startsWith("HBK1:"))
+        }
+        startApp(store)
+        composeRule.onAllNodesWithText("Services")[0].performClick()
+        waitForText("Sunday morning service")
+        composeRule.onAllNodesWithText("Sunday morning service")[0].performClick()
+        waitForText("Add more hymns")
+        composeRule.onNodeWithText("Show as QR code").performClick()
+        waitForText("Share image")
+        waitForText("Save image")
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithContentDescription("QR code for", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        capture("18-service-qr")
+
+        val dir = File("build/screenshots")
+        val files = dir.listFiles { f -> f.name.endsWith(".png") }?.map { it.name }.orEmpty()
+        assertTrue(files.any { it.startsWith("18-service-qr") }, "screenshots: $files")
+    }
+
+    @Test
+    fun aQrCodeOfferedToTheAppImportsTheServiceAndOpensIt() {
+        startApp()
+        val event = ServiceEvent(
+            id = "source",
+            name = "Sunday evening service",
+            date = "2026-12-27",
+            time = "18:30",
+            note = "Carols",
+            songs = listOf(SongListEntry("bundle-test", "s-1"), SongListEntry("bundle-test", "s-12")),
+        )
+        val encoded = ServiceQr.encode(event) { "TB" }
+        GlobalContext.get().get<IncomingQrBus>().offer(text = encoded)
+        waitForText("Service imported")
+        capture("19-import-dialog")
+        composeRule.onNodeWithText("Open").performClick()
+        waitForText("Sunday evening service")
+        waitForText("Lofsy die Heer", substring = true)
+        waitForText("Psalm 12", substring = true)
+        capture("20-imported-service")
+
+        // Offering the same code again must not duplicate the service.
+        GlobalContext.get().get<IncomingQrBus>().offer(text = encoded)
+        waitForText("Service already on this device")
+        composeRule.onNodeWithText("Close").performClick()
     }
 
     private fun capture(name: String) {

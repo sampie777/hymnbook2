@@ -3,7 +3,9 @@ package dev.bellville.hymnbook.core.di
 import dev.bellville.hymnbook.core.network.createHymnHttpClient
 import dev.bellville.hymnbook.core.pitch.NoTonePlayer
 import dev.bellville.hymnbook.core.pitch.TonePlayer
+import dev.bellville.hymnbook.core.share.NoQrImageDecoder
 import dev.bellville.hymnbook.core.share.NoTextSharer
+import dev.bellville.hymnbook.core.share.QrImageDecoder
 import dev.bellville.hymnbook.core.share.TextSharer
 import dev.bellville.hymnbook.core.storage.BundleCache
 import dev.bellville.hymnbook.core.storage.FileBundleCache
@@ -26,4 +28,5 @@ actual val platformModule: Module = module {
     single<SeedBundles> { NoSeedBundles() }
     single<TextSharer> { NoTextSharer() }
     single<TonePlayer> { NoTonePlayer() }
+    single<QrImageDecoder> { NoQrImageDecoder() }
 }

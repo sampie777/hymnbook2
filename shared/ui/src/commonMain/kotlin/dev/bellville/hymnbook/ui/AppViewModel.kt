@@ -11,7 +11,11 @@ import dev.bellville.hymnbook.core.catalogue.CatalogueState
 import dev.bellville.hymnbook.core.events.EventsEvent
 import dev.bellville.hymnbook.core.events.EventsState
 import dev.bellville.hymnbook.core.events.EventsStore
+import dev.bellville.hymnbook.core.events.QrBundle
+import dev.bellville.hymnbook.core.events.QrDecode
+import dev.bellville.hymnbook.core.events.QrService
 import dev.bellville.hymnbook.core.events.ServiceEvent
+import dev.bellville.hymnbook.core.events.ServiceQr
 import dev.bellville.hymnbook.core.events.newEventId
 import dev.bellville.hymnbook.core.events.serviceListText
 import dev.bellville.hymnbook.core.history.HistoryEvent
@@ -24,6 +28,7 @@ import dev.bellville.hymnbook.core.pitch.TonePlayer
 import dev.bellville.hymnbook.core.pitch.pitchNoteIndex
 import dev.bellville.hymnbook.core.pitch.semitonesFromA4
 import dev.bellville.hymnbook.core.settings.SettingsStore
+import dev.bellville.hymnbook.core.share.IncomingQrBus
 import dev.bellville.hymnbook.core.share.TextSharer
 import dev.bellville.hymnbook.core.songs.SongListEntry
 import dev.bellville.hymnbook.core.songs.SongListEvent
@@ -31,6 +36,7 @@ import dev.bellville.hymnbook.core.songs.SongListStore
 import dev.bellville.hymnbook.core.songs.SongListState
 import dev.bellville.hymnbook.core.util.currentTimeMillis
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 /**
@@ -46,6 +52,7 @@ class AppViewModel(
     private val sharer: TextSharer,
     private val tonePlayer: TonePlayer,
     private val events: EventsStore,
+    private val incomingQr: IncomingQrBus,
 ) : ViewModel() {
 
     val settings: StateFlow<AppSettings?> = settingsStore.settings
@@ -53,6 +60,10 @@ class AppViewModel(
     val songListState: StateFlow<SongListState> = songList.state
     val historyState: StateFlow<HistoryState> = history.state
     val eventsState: StateFlow<EventsState> = events.state
+
+    /** A QR import result waiting for the user to confirm; null when no dialog is up. */
+    var importPrompt by mutableStateOf<ImportPrompt?>(null)
+        private set
 
     var route: Route by mutableStateOf(Route.Tabs(Tab.Songs))
         private set
@@ -65,6 +76,13 @@ class AppViewModel(
             history.load()
             events.load()
             catalogue.start()
+        }
+        // An image shared to the app is decoded by the host and offered here.
+        viewModelScope.launch {
+            incomingQr.pending.filterNotNull().collect { incoming ->
+                incomingQr.clear(incoming.id)
+                if (incoming.text != null) offerQrText(incoming.text) else importPrompt = ImportPrompt.NoQrInImage
+            }
         }
     }
 
@@ -181,6 +199,59 @@ class AppViewModel(
     /** Shares a service's ordered hymn list as text. */
     fun shareService(service: ServiceEvent, songs: List<SongRef>) {
         sharer.share(service.name, serviceListText(service, songs))
+    }
+
+    /** Offers scanned or decoded QR text: imports a service, or sets a prompt saying why not. */
+    fun offerQrText(text: String?) {
+        val body = text?.trim().orEmpty()
+        if (body.isEmpty()) return
+        when (val decoded = ServiceQr.decode(body)) {
+            is QrDecode.Ok -> importQrService(decoded.service)
+            QrDecode.NotHymnbook -> importPrompt = ImportPrompt.NotAService
+            is QrDecode.UnsupportedVersion -> importPrompt = ImportPrompt.Corrupt("version ${decoded.version}")
+            is QrDecode.Corrupt -> importPrompt = ImportPrompt.Corrupt(decoded.reason)
+        }
+    }
+
+    private fun importQrService(service: QrService) {
+        val entries = service.songs.map { SongListEntry(it.bundleUuid, it.songUuid) }.distinct()
+        val existing = events.state.value.events.firstOrNull {
+            it.name == service.name && it.date == service.date && it.time == service.time && it.songs == entries
+        }
+        if (existing != null) {
+            importPrompt = ImportPrompt.Imported(
+                eventId = existing.id,
+                name = existing.name,
+                hymnCount = existing.songs.size,
+                alreadyExisted = true,
+                missingBundles = emptyList(),
+            )
+            return
+        }
+        val id = newEventId(currentTimeMillis(), events.state.value.events.map { it.id }.toSet())
+        val event = service.toEvent(id)
+        viewModelScope.launch { events.dispatch(EventsEvent.Added(event)) }
+        val knownBundles = service.bundles.associateBy { it.uuid }
+        val installed = catalogue.state.value.bundles.keys
+        val missing = entries.map { it.bundleUuid }.distinct().filter { it !in installed }
+            .map { knownBundles[it] ?: QrBundle(it, "") }
+        importPrompt = ImportPrompt.Imported(
+            eventId = id,
+            name = event.name,
+            hymnCount = event.songs.size,
+            alreadyExisted = false,
+            missingBundles = missing,
+        )
+    }
+
+    /** Downloads the bundles an imported service needs, then closes the prompt. */
+    fun downloadMissingBundles(bundles: List<QrBundle>) {
+        bundles.forEach { bundle -> viewModelScope.launch { catalogue.install(bundle.uuid) } }
+        importPrompt = null
+    }
+
+    fun dismissImportPrompt() {
+        importPrompt = null
     }
 
     fun dismissError() {

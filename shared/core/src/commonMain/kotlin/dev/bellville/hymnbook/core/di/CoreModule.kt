@@ -6,6 +6,7 @@ import dev.bellville.hymnbook.core.history.HistoryStore
 import dev.bellville.hymnbook.core.network.HymnApi
 import dev.bellville.hymnbook.core.network.HymnTransport
 import dev.bellville.hymnbook.core.settings.SettingsStore
+import dev.bellville.hymnbook.core.share.IncomingQrBus
 import dev.bellville.hymnbook.core.songs.SongListStore
 import kotlinx.serialization.json.Json
 import org.koin.core.module.Module
@@ -28,6 +29,7 @@ val coreModule: Module = module {
     single { SongListStore(get(), get()) }
     single { HistoryStore(get(), get()) }
     single { EventsStore(get(), get()) }
+    single { IncomingQrBus() }
     single { CatalogueSession(get(), get(), get()) }
 }
 

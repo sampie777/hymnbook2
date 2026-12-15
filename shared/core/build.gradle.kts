@@ -25,6 +25,8 @@ kotlin {
             dependsOn(commonMain.get())
             dependencies {
                 implementation(libs.ktor.client.okhttp)
+                // QR reading from shared images (AndroidQrImageDecoder).
+                implementation(libs.zxing.core)
             }
         }
         androidMain.get().dependsOn(jvmShared)

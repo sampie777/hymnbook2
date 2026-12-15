@@ -4,7 +4,9 @@ import dev.bellville.hymnbook.core.AndroidPlatform
 import dev.bellville.hymnbook.core.network.createHymnHttpClient
 import dev.bellville.hymnbook.core.pitch.AndroidTonePlayer
 import dev.bellville.hymnbook.core.pitch.TonePlayer
+import dev.bellville.hymnbook.core.share.AndroidQrImageDecoder
 import dev.bellville.hymnbook.core.share.AndroidTextSharer
+import dev.bellville.hymnbook.core.share.QrImageDecoder
 import dev.bellville.hymnbook.core.share.TextSharer
 import dev.bellville.hymnbook.core.storage.AssetSeedBundles
 import dev.bellville.hymnbook.core.storage.BundleCache
@@ -23,4 +25,5 @@ actual val platformModule: Module = module {
     single<SeedBundles> { AssetSeedBundles(AndroidPlatform.assets, get()) }
     single<TextSharer> { AndroidTextSharer(AndroidPlatform.context) }
     single<TonePlayer> { AndroidTonePlayer() }
+    single<QrImageDecoder> { AndroidQrImageDecoder() }
 }

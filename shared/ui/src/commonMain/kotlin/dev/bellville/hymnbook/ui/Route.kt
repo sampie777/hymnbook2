@@ -11,6 +11,7 @@ sealed interface Route {
     data class Service(val eventId: String) : Route
     data class ServiceEditor(val eventId: String? = null) : Route
     data class ServicePicker(val eventId: String) : Route
+    data class ServiceQr(val eventId: String) : Route
     data object Settings : Route
     data object Bundles : Route
     data object History : Route

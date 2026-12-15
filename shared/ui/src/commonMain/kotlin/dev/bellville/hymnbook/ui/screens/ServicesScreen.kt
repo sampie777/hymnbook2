@@ -24,6 +24,7 @@ import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import com.composables.icons.lucide.ScanQrCode
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
@@ -50,6 +51,7 @@ import dev.bellville.hymnbook.ui.components.EmptyState
 import dev.bellville.hymnbook.ui.components.ScreenHeader
 import dev.bellville.hymnbook.ui.components.SectionLabel
 import dev.bellville.hymnbook.ui.components.ToastHostState
+import dev.bellville.hymnbook.ui.rememberQrScanner
 import dev.bellville.hymnbook.ui.countLabel
 
 /**
@@ -60,6 +62,7 @@ import dev.bellville.hymnbook.ui.countLabel
 fun ServicesScreen(app: AppViewModel, toast: ToastHostState) {
     val words = LocalWords.current
     val state by app.eventsState.collectAsStateWithLifecycle()
+    val scan = rememberQrScanner { text -> if (text != null) app.offerQrText(text) }
     val today = remember(state.events) { CivilDate.today() }
     val upcoming = remember(state, today) { state.upcoming(today) }
     val past = remember(state, today) { state.past(today).reversed() }
@@ -69,6 +72,7 @@ fun ServicesScreen(app: AppViewModel, toast: ToastHostState) {
             title = words.servicesTitle,
             subtitle = if (state.events.isEmpty()) null else countLabel(state.events.size, "service"),
             trailing = {
+                IconButton(Lucide.ScanQrCode, words.scanQr, onClick = { scan() })
                 IconButton(Lucide.Plus, words.newService, onClick = { app.navigate(Route.ServiceEditor()) })
             },
         )
@@ -82,6 +86,14 @@ fun ServicesScreen(app: AppViewModel, toast: ToastHostState) {
                     variant = ButtonVariant.Primary,
                     size = ButtonSize.Medium,
                     leadingIcon = Lucide.Plus,
+                )
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    text = words.scanQr,
+                    onClick = { scan() },
+                    variant = ButtonVariant.Outline,
+                    size = ButtonSize.Medium,
+                    leadingIcon = Lucide.ScanQrCode,
                 )
             }
         } else {

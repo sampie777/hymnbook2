@@ -19,12 +19,17 @@ import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.theme.ColorScheme
 import com.composeunstyled.theme.Theme
+import dev.bellville.hymnbook.core.events.QrBundle
 import dev.bellville.hymnbook.core.settings.AppSettings
 import dev.bellville.hymnbook.designsystem.AccentPalette
 import dev.bellville.hymnbook.designsystem.DesignWords
 import dev.bellville.hymnbook.designsystem.LocalDesignWords
 import dev.bellville.hymnbook.designsystem.PureBlack
 import dev.bellville.hymnbook.designsystem.background
+import dev.bellville.hymnbook.designsystem.components.Button
+import dev.bellville.hymnbook.designsystem.components.ButtonSize
+import dev.bellville.hymnbook.designsystem.components.ButtonVariant
+import dev.bellville.hymnbook.designsystem.components.Dialog
 import dev.bellville.hymnbook.designsystem.colors
 import dev.bellville.hymnbook.designsystem.hymnbookTheme
 import dev.bellville.hymnbook.ui.components.TabBar
@@ -39,6 +44,7 @@ import dev.bellville.hymnbook.ui.screens.SearchScreen
 import dev.bellville.hymnbook.ui.screens.ServiceDetailScreen
 import dev.bellville.hymnbook.ui.screens.ServiceEditorScreen
 import dev.bellville.hymnbook.ui.screens.ServicePickerScreen
+import dev.bellville.hymnbook.ui.screens.ServiceQrScreen
 import dev.bellville.hymnbook.ui.screens.ServicesScreen
 import dev.bellville.hymnbook.ui.screens.SettingsScreen
 import dev.bellville.hymnbook.ui.screens.SongListScreen
@@ -118,11 +124,87 @@ private fun AppContent(app: AppViewModel, settings: AppSettings, words: Words) {
             is Route.Service -> ServiceDetailScreen(app, route, toast)
             is Route.ServiceEditor -> ServiceEditorScreen(app, route.eventId)
             is Route.ServicePicker -> ServicePickerScreen(app, route, toast)
+            is Route.ServiceQr -> ServiceQrScreen(app, route, toast)
             Route.Settings -> SettingsScreen(app, settings)
             Route.Bundles -> BundlesScreen(app, toast)
             Route.History -> HistoryScreen(app)
             Route.About -> AboutScreen(app)
         }
         ToastHost(toast)
+        ImportPromptDialog(app)
     }
+}
+
+/** The dialog after a scanned or shared QR code: what was imported, or why it could not be read. */
+@Composable
+private fun ImportPromptDialog(app: AppViewModel) {
+    val prompt = app.importPrompt ?: return
+    val words = LocalWords.current
+    var title = ""
+    var message = ""
+    var missing: List<QrBundle> = emptyList()
+    var eventId: String? = null
+    when (prompt) {
+        is ImportPrompt.Imported -> {
+            title = if (prompt.alreadyExisted) words.importAlreadyTitle else words.importImportedTitle
+            missing = prompt.missingBundles
+            eventId = prompt.eventId
+            message = buildString {
+                append(prompt.name)
+                append('\n')
+                append(countLabel(prompt.hymnCount, "hymn"))
+                if (missing.isNotEmpty()) {
+                    append("\n\n")
+                    append(words.importMissingBundles)
+                    append(": ")
+                    append(missing.joinToString(", ") { it.abbreviation.ifBlank { it.uuid.take(8) } })
+                }
+            }
+        }
+        ImportPrompt.NotAService -> {
+            title = words.importNotServiceTitle
+            message = words.importNotServiceMessage
+        }
+        is ImportPrompt.Corrupt -> {
+            title = words.importCorruptTitle
+            message = words.importCorruptMessage + (prompt.reason?.let { " ($it)" } ?: "")
+        }
+        ImportPrompt.NoQrInImage -> {
+            title = words.importNoQrTitle
+            message = words.importNoQrMessage
+        }
+    }
+    Dialog(
+        visible = true,
+        onDismissRequest = { app.dismissImportPrompt() },
+        title = title,
+        message = message,
+        actions = {
+            if (missing.isNotEmpty()) {
+                Button(
+                    text = words.importDownloadBundles,
+                    onClick = { app.downloadMissingBundles(missing) },
+                    variant = ButtonVariant.Primary,
+                    size = ButtonSize.Small,
+                )
+            } else if (eventId != null) {
+                Button(
+                    text = words.importOpen,
+                    onClick = {
+                        val id = eventId
+                        app.dismissImportPrompt()
+                        if (id != null) app.navigate(Route.Service(id))
+                    },
+                    variant = ButtonVariant.Primary,
+                    size = ButtonSize.Small,
+                )
+            }
+            Button(
+                text = words.importClose,
+                onClick = { app.dismissImportPrompt() },
+                variant = ButtonVariant.Ghost,
+                size = ButtonSize.Small,
+            )
+        },
+    )
 }

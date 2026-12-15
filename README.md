@@ -99,6 +99,26 @@ Everything is local, stored under the `serviceEvents` key in the same settings f
 time-format logic is pure Kotlin in `core/events` (day arithmetic, month grids, 24-hour time
 normalisation) and covered by `EventsTest`.
 
+## Sharing a service by QR code
+
+A service (name, date, time, note and ordered hymn list) fits one QR code as compact text, so one
+phone can show it and another can scan or share-import it:
+
+- **Show the QR code** from a service's detail screen, then **Save image** (system document picker,
+  PNG) or **Share image** (Android share sheet — WhatsApp, mail, nearby, …).
+- **Scan a service QR code** with the camera from the Services tab header (or the empty-services
+  button), or **share an image into Hymnbook** from another app; the app decodes the image with
+  ZXing and offers the import dialog. The same service is never imported twice. If the code names a
+  bundle you do not have installed, the dialog offers to download it.
+- The payload is `HBK1:` followed by **base45** (the QR alphanumeric alphabet, 2 characters per
+  11 bits) of a binary record with a 16-bit FNV-1a checksum: format byte, service fields, a table of
+  bundle UUIDs (each 16 raw bytes, once, with its short name), then each hymn as its one-byte bundle
+  index plus its 16-byte song UUID. Varints hold lengths, counts, and the time as minutes since
+  midnight. Fifteen hymns across two bundles come to ~560 characters — a **QR version 15** code
+  (77×77 modules) at error correction M; forty hymns still fit a version 23 (109×109) code.
+- Encoding/decoding is pure Kotlin in `core/events/ServiceQr.kt` (`ServiceQrTest`); the image
+  round-trip through the real renderer and decoder is checked in `QrRoundTripTest`.
+
 ## Not ported (yet)
 
 - **Documents** — the server's document endpoints require a server-approved JWT (device access

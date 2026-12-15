@@ -31,6 +31,10 @@ kotlin {
         androidMain.dependencies {
             // PlatformBackHandler: the system back button closes a pushed page before the app exits.
             implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.core.ktx)
+            // QR codes: ZXing generates them, and its embedded capture activity scans them with the camera.
+            implementation(libs.zxing.core)
+            implementation(libs.zxing.android.embedded)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

@@ -13,6 +13,8 @@ activity-compose = "1.13.0"
 core-ktx = "1.19.1"
 robolectric = "4.18.1"
 junit4 = "4.13.2"
+zxing = "3.5.3"
+zxing-android-embedded = "4.3.0"
 
 android-compileSdk = "37"
 android-compileSdkMinor = "2"
@@ -47,6 +49,8 @@ koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", ver
 
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "core-ktx" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
+zxing-android-embedded = { module = "com.journeyapps:zxing-android-embedded", version.ref = "zxing-android-embedded" }
 
 # Testing
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
