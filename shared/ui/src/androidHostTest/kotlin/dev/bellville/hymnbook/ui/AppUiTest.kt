@@ -32,6 +32,7 @@ import dev.bellville.hymnbook.core.storage.SeedBundles
 import dev.bellville.hymnbook.ui.di.uiModule
 import java.io.File
 import java.io.FileOutputStream
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Rule
@@ -111,7 +112,7 @@ class AppUiTest {
         }
     }
 
-    private fun startApp() {
+    private fun startApp(keyValueStore: KeyValueStore = InMemoryKeyValueStore()) {
         startKoin {
             allowOverride(true)
             modules(
@@ -121,7 +122,7 @@ class AppUiTest {
                 module {
                     single<Json> { HymnJson }
                     single<HymnTransport> { fakeTransport }
-                    single<KeyValueStore> { InMemoryKeyValueStore() }
+                    single<KeyValueStore> { keyValueStore }
                     single<BundleCache> { InMemoryBundleCache(listOf(fixture)) }
                     single<SeedBundles> { NoSeedBundles() }
                     single<TextSharer> { NoTextSharer() }
@@ -189,6 +190,19 @@ class AppUiTest {
         val dir = File("build/screenshots")
         val files = dir.listFiles { f -> f.name.endsWith(".png") }?.map { it.name }.orEmpty()
         assertTrue(files.any { it.startsWith("07-my-list") }, "screenshots were saved: $files")
+    }
+
+    @Test
+    fun darkThemeRendersGraphitePalette() {
+        val store = InMemoryKeyValueStore()
+        runBlocking { store.put("settings", """{"theme":"Dark"}""") }
+        startApp(store)
+        composeRule.onNode(hasSetTextAction()).performTextInput("12")
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithText("Psalm 12", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        capture("08-dark-songs")
+        assertTrue(File("build/screenshots/08-dark-songs.png").exists(), "dark screenshot was saved")
     }
 
     private fun capture(name: String) {

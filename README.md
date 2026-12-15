@@ -63,6 +63,23 @@ Tests:
 - `:shared:ui:testAndroidHostTest` — Robolectric renders the real app (real fonts, real Compose),
   drives Number search → hymn → add to list, and saves PNGs to `shared/ui/build/screenshots`.
 
+## Added after the port
+
+Five additions, each in its own commit on top of the rewrite:
+
+1. **Smart search** — accents fold (`gebede` finds `gebéd`), every word in the query must match at a
+   word start (`heer lof`), and when nothing matches exactly a spelling-tolerant pass finds words one
+   or two edits away (`hallelujah` finds `halleluja`, marked ≈). `SmartSearch` is pure and tested.
+2. **Hymn of the Day** — a card on the Songs tab with one hymn picked for the day from everything
+   installed. The pick is a pure function of the UTC day and the sorted song list, so it is the same
+   hymn on every device for that day. Can be turned off in Settings › Reading.
+3. **Sing-along** — the hymn one large verse at a time; tap the verse or Next, chips to jump,
+   Previous to go back, text-size controls, screen kept awake. Opened from the hymn screen.
+4. **Share and copy** — the hymn text (title, verses, bundle credit) to the system share sheet or the
+   clipboard, through the `TextSharer` platform seam.
+5. **Pitch pipe** — a starting note on the hymn screen: pick any of the twelve notes and hear it
+   (equal-tempered sine tone through `TonePlayer`, Android `AudioTrack`); the choice is remembered.
+
 ## Not ported (yet)
 
 - **Documents** — the server's document endpoints require a server-approved JWT (device access
