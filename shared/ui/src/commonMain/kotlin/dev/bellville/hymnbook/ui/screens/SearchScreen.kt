@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -22,6 +23,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -35,10 +37,13 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Search
 import com.composeunstyled.Text
+import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.bellville.hymnbook.core.model.SongRef
 import dev.bellville.hymnbook.core.settings.AppSettings
+import dev.bellville.hymnbook.core.songs.DailyHymn
 import dev.bellville.hymnbook.core.songs.displayTitle
+import dev.bellville.hymnbook.core.util.currentTimeMillis
 import dev.bellville.hymnbook.designsystem.accentText
 import dev.bellville.hymnbook.designsystem.bodySmall
 import dev.bellville.hymnbook.designsystem.caption
@@ -67,6 +72,15 @@ import dev.bellville.hymnbook.ui.components.EmptyState
 import dev.bellville.hymnbook.ui.components.NumberBadge
 import dev.bellville.hymnbook.ui.components.ScreenHeader
 import dev.bellville.hymnbook.ui.components.ToastHostState
+import dev.bellville.hymnbook.ui.components.Card
+import dev.bellville.hymnbook.designsystem.eyebrow
+import com.composables.icons.lucide.ChevronRight
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import dev.bellville.hymnbook.designsystem.radii
+import dev.bellville.hymnbook.designsystem.radiusLarge
+import dev.bellville.hymnbook.designsystem.surface
 import dev.bellville.hymnbook.ui.components.HighlightedText
 import dev.bellville.hymnbook.ui.countLabel
 
@@ -144,11 +158,19 @@ fun SearchScreen(
                     EmptyState(title = words.noBundles, hint = words.noBundlesHint)
                     Button(words.manageBundles, onClick = { app.navigate(Route.Bundles) }, size = ButtonSize.Medium)
                 }
-                search.query.isBlank() -> EmptyState(
-                    title = if (search.mode == SearchMode.Number) words.searchHintNumber else words.searchHintText,
-                    hint = if (search.mode == SearchMode.Number) words.searchHintNumberHint else words.searchHintTextHint,
-                    icon = Lucide.Search,
-                )
+                search.query.isBlank() -> Column(Modifier.fillMaxWidth()) {
+                    val daily = remember(catalogue.bundles) {
+                        if (settings.dailyHymn) DailyHymn.pick(catalogue.installed, currentTimeMillis()) else null
+                    }
+                    if (daily != null) {
+                        DailyHymnCard(daily = daily, onOpen = { app.navigate(Route.Song(daily.bundle.uuid, daily.song.uuid)) })
+                    }
+                    EmptyState(
+                        title = if (search.mode == SearchMode.Number) words.searchHintNumber else words.searchHintText,
+                        hint = if (search.mode == SearchMode.Number) words.searchHintNumberHint else words.searchHintTextHint,
+                        icon = Lucide.Search,
+                    )
+                }
                 results.rows.isEmpty() -> EmptyState(
                     title = words.noResults,
                     hint = words.noResultsHint,
@@ -306,6 +328,45 @@ private fun Keypad(onDigit: (Char) -> Unit, onBackspace: () -> Unit, onClear: ()
             Button("⌫", onClick = onBackspace, modifier = Modifier.weight(1f), variant = ButtonVariant.Ghost, size = ButtonSize.Medium)
             Button("0", onClick = { onDigit('0') }, modifier = Modifier.weight(1f), variant = ButtonVariant.Secondary, size = ButtonSize.Medium)
             Button("Clear", onClick = onClear, modifier = Modifier.weight(1f), variant = ButtonVariant.Ghost, size = ButtonSize.Medium)
+        }
+    }
+}
+
+
+/** "Today's hymn": one hymn for the day, tappable to open it. */
+@Composable
+private fun DailyHymnCard(daily: SongRef, onOpen: () -> Unit) {
+    val words = LocalWords.current
+    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Surface(Modifier.fillMaxWidth().clip(shape).clickable(onClick = onOpen)) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        words.dailyHymnTitle.uppercase(),
+                        style = Theme[typography][eyebrow],
+                        color = Theme[colors][accentText],
+                        maxLines = 1,
+                    )
+                    Text(
+                        daily.song.displayTitle(),
+                        style = Theme[typography][heading],
+                        color = Theme[colors][text],
+                        maxLines = 2,
+                    )
+                    Text(
+                        daily.bundle.name,
+                        style = Theme[typography][caption],
+                        color = Theme[colors][textTertiary],
+                        maxLines = 1,
+                    )
+                }
+                NumberBadge(daily.song.number)
+                UnstyledIcon(Lucide.ChevronRight, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.padding(start = 6.dp).size(18.dp))
+            }
         }
     }
 }

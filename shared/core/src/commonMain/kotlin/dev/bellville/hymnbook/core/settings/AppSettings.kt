@@ -34,4 +34,6 @@ data class AppSettings(
     val recordHistory: Boolean = true,
     /** The last song opened from the song list stays selected there. */
     val showSongListBadge: Boolean = true,
+    /** A card on the Songs tab with one hymn picked for the day. */
+    val dailyHymn: Boolean = true,
 )

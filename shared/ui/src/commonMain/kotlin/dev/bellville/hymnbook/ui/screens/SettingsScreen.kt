@@ -122,6 +122,13 @@ fun SettingsScreen(app: AppViewModel, settings: AppSettings) {
                     checked = settings.showVerseNumbers,
                     onChange = { on -> app.updateSettings { it.copy(showVerseNumbers = on) } },
                 )
+                RowDivider()
+                ToggleRow(
+                    title = words.dailyHymnSetting,
+                    hint = words.dailyHymnSettingHint,
+                    checked = settings.dailyHymn,
+                    onChange = { on -> app.updateSettings { it.copy(dailyHymn = on) } },
+                )
             }
 
             SectionLabel(words.sectionSearch)

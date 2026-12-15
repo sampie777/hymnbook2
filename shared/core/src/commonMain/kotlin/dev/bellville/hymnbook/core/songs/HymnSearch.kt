@@ -101,7 +101,15 @@ object HymnSearch {
     fun all(bundles: Collection<SongBundle>, selected: Set<String> = emptySet()): List<SongRef> =
         bundles.filter { selected.isEmpty() || it.uuid in selected }
             .flatMap { bundle -> bundle.songs.map { SongRef(bundle, it) } }
-            .sortedWith(compareBy({ it.bundle.name.lowercase() }, { it.song.number ?: Int.MAX_VALUE }, { it.song.name.lowercase() }))
+            .sortedWith(
+                compareBy(
+                    { it.bundle.name.lowercase() },
+                    { it.bundle.uuid },
+                    { it.song.number ?: Int.MAX_VALUE },
+                    { it.song.name.lowercase() },
+                    { it.song.uuid },
+                ),
+            )
 }
 
 /** The song's display label: "12 · Psalm 12" style, or the title alone when it has no number. */

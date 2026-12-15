@@ -99,6 +99,10 @@ data class Words(
     val notInstalled: String = "This hymn is not on this device.",
     val loadError: String = "Something went wrong",
     val approximateMatch: String = "Close spelling match",
+    val dailyHymnTitle: String = "Today's hymn",
+    val dailyHymnSetting: String = "Show Today's hymn",
+    val dailyHymnSettingHint: String = "One hymn picked for the day on the Songs tab",
+    val open: String = "Open",
 )
 
 /** "1 hymn" / "5 hymns", "1 bundle" / "3 bundles". */
