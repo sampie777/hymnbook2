@@ -24,6 +24,8 @@ import dev.bellville.hymnbook.core.storage.InMemoryBundleCache
 import dev.bellville.hymnbook.core.storage.InMemoryKeyValueStore
 import dev.bellville.hymnbook.core.storage.KeyValueStore
 import dev.bellville.hymnbook.core.storage.NoSeedBundles
+import dev.bellville.hymnbook.core.share.NoTextSharer
+import dev.bellville.hymnbook.core.share.TextSharer
 import dev.bellville.hymnbook.core.storage.SeedBundles
 import dev.bellville.hymnbook.ui.di.uiModule
 import java.io.File
@@ -120,6 +122,7 @@ class AppUiTest {
                     single<KeyValueStore> { InMemoryKeyValueStore() }
                     single<BundleCache> { InMemoryBundleCache(listOf(fixture)) }
                     single<SeedBundles> { NoSeedBundles() }
+                    single<TextSharer> { NoTextSharer() }
                 },
             )
         }

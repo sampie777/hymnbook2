@@ -1,6 +1,8 @@
 package dev.bellville.hymnbook.core.di
 
 import dev.bellville.hymnbook.core.network.createHymnHttpClient
+import dev.bellville.hymnbook.core.share.NoTextSharer
+import dev.bellville.hymnbook.core.share.TextSharer
 import dev.bellville.hymnbook.core.storage.BundleCache
 import dev.bellville.hymnbook.core.storage.FileBundleCache
 import dev.bellville.hymnbook.core.storage.FileKeyValueStore
@@ -20,4 +22,5 @@ actual val platformModule: Module = module {
     single<KeyValueStore> { FileKeyValueStore(File(System.getProperty("user.home"), ".hymnbook/settings.json"), get()) }
     single<BundleCache> { FileBundleCache(File(System.getProperty("user.home"), ".hymnbook/bundles"), get()) }
     single<SeedBundles> { NoSeedBundles() }
+    single<TextSharer> { NoTextSharer() }
 }

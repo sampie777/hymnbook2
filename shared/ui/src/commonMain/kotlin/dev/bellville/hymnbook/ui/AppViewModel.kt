@@ -14,6 +14,7 @@ import dev.bellville.hymnbook.core.history.HistoryState
 import dev.bellville.hymnbook.core.model.SongRef
 import dev.bellville.hymnbook.core.settings.AppSettings
 import dev.bellville.hymnbook.core.settings.SettingsStore
+import dev.bellville.hymnbook.core.share.TextSharer
 import dev.bellville.hymnbook.core.songs.SongListEntry
 import dev.bellville.hymnbook.core.songs.SongListEvent
 import dev.bellville.hymnbook.core.songs.SongListStore
@@ -31,6 +32,7 @@ class AppViewModel(
     private val catalogue: CatalogueSession,
     private val songList: SongListStore,
     private val history: HistoryStore,
+    private val sharer: TextSharer,
 ) : ViewModel() {
 
     val settings: StateFlow<AppSettings?> = settingsStore.settings
@@ -98,6 +100,11 @@ class AppViewModel(
             songList.dispatch(SongListEvent.BundleRemoved(uuid))
             history.dispatch(HistoryEvent.BundleRemoved(uuid))
         }
+    }
+
+    /** Hands [text] to the platform's share sheet. */
+    fun share(subject: String, text: String) {
+        sharer.share(subject, text)
     }
 
     fun dismissError() {

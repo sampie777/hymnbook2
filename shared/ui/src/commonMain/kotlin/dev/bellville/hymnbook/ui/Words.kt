@@ -108,6 +108,9 @@ data class Words(
     val previous: String = "Previous",
     val done: String = "Done",
     val close: String = "Close",
+    val share: String = "Share hymn",
+    val copyText: String = "Copy text",
+    val copied: String = "Copied to clipboard",
 )
 
 /** "1 hymn" / "5 hymns", "1 bundle" / "3 bundles". */

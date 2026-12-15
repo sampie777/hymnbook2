@@ -16,10 +16,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.Copy
+import com.composables.icons.lucide.Share2
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Maximize2
 import com.composables.icons.lucide.Minus
@@ -29,6 +33,7 @@ import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.bellville.hymnbook.core.model.Song
 import dev.bellville.hymnbook.core.model.SongMetadata
+import dev.bellville.hymnbook.core.share.shareableText
 import dev.bellville.hymnbook.core.songs.verseSelectionLabel
 import dev.bellville.hymnbook.core.songs.verseShortName
 import dev.bellville.hymnbook.designsystem.accentText
@@ -83,6 +88,22 @@ fun SongScreen(app: AppViewModel, route: Route.Song, toast: ToastHostState) {
             onBack = { app.back() },
             trailing = {
                 if (current != null) {
+                    val selectedForShare = vm.selectedVerseIds?.let { ids -> current.song.verses.filter { it.uuid in ids } } ?: current.song.verses
+                    val shareText = shareableText(current.bundle.name, current.song, selectedForShare)
+                    val clipboard = LocalClipboardManager.current
+                    IconButton(
+                        icon = Lucide.Copy,
+                        contentDescription = words.copyText,
+                        onClick = {
+                            clipboard.setText(AnnotatedString(shareText))
+                            toast.show(words.copied)
+                        },
+                    )
+                    IconButton(
+                        icon = Lucide.Share2,
+                        contentDescription = words.share,
+                        onClick = { app.share(current.song.number?.let { "#$it · ${current.song.name}" } ?: current.song.name, shareText) },
+                    )
                     IconButton(
                         icon = Lucide.Maximize2,
                         contentDescription = words.singAlong,

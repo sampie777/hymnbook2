@@ -2,6 +2,8 @@ package dev.bellville.hymnbook.core.di
 
 import dev.bellville.hymnbook.core.AndroidPlatform
 import dev.bellville.hymnbook.core.network.createHymnHttpClient
+import dev.bellville.hymnbook.core.share.AndroidTextSharer
+import dev.bellville.hymnbook.core.share.TextSharer
 import dev.bellville.hymnbook.core.storage.AssetSeedBundles
 import dev.bellville.hymnbook.core.storage.BundleCache
 import dev.bellville.hymnbook.core.storage.FileBundleCache
@@ -17,4 +19,5 @@ actual val platformModule: Module = module {
     single<KeyValueStore> { FileKeyValueStore(File(AndroidPlatform.filesDir, "settings.json"), get()) }
     single<BundleCache> { FileBundleCache(File(AndroidPlatform.filesDir, "bundles"), get()) }
     single<SeedBundles> { AssetSeedBundles(AndroidPlatform.assets, get()) }
+    single<TextSharer> { AndroidTextSharer(AndroidPlatform.context) }
 }
