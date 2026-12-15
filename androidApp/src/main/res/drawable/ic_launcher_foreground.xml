@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A single blue quaver on the graphite ground: the hymn book's mark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#2F6BF5"
+        android:pathData="M46,70 m-11,0 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0" />
+    <path
+        android:fillColor="#2F6BF5"
+        android:pathData="M53,32 h7 v42 h-7 z" />
+    <path
+        android:fillColor="#2F6BF5"
+        android:pathData="M60,32 C 70,34 77,41 75,54 L 68,51 C 69,44 66,40 60,39 Z" />
+</vector>
