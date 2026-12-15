@@ -1,6 +1,7 @@
 package dev.bellville.hymnbook.core.di
 
 import dev.bellville.hymnbook.core.catalogue.CatalogueSession
+import dev.bellville.hymnbook.core.events.EventsStore
 import dev.bellville.hymnbook.core.history.HistoryStore
 import dev.bellville.hymnbook.core.network.HymnApi
 import dev.bellville.hymnbook.core.network.HymnTransport
@@ -26,6 +27,7 @@ val coreModule: Module = module {
     single { SettingsStore(get(), get()) }
     single { SongListStore(get(), get()) }
     single { HistoryStore(get(), get()) }
+    single { EventsStore(get(), get()) }
     single { CatalogueSession(get(), get(), get()) }
 }
 

@@ -3,6 +3,9 @@ package dev.bellville.hymnbook.core
 import dev.bellville.hymnbook.core.catalogue.CatalogueSession
 import dev.bellville.hymnbook.core.history.HistoryStore
 import dev.bellville.hymnbook.core.model.SongRef
+import dev.bellville.hymnbook.core.events.EventsEvent
+import dev.bellville.hymnbook.core.events.EventsStore
+import dev.bellville.hymnbook.core.events.ServiceEvent
 import dev.bellville.hymnbook.core.settings.AppSettings
 import dev.bellville.hymnbook.core.settings.SettingsStore
 import dev.bellville.hymnbook.core.settings.TextScale
@@ -164,5 +167,33 @@ class CatalogueSessionTest {
         assertTrue(state.bundles.isEmpty())
         assertNotNull(state.error)
         assertTrue(state.busy.isEmpty())
+    }
+}
+
+
+class EventsStoreTest {
+    @Test
+    fun `services and their hymns survive a reload`() = runTest {
+        val kv = InMemoryKeyValueStore()
+        val store = EventsStore(kv, HymnJson)
+        store.load()
+        val service = ServiceEvent(id = "e1", name = "Sunday morning service", date = "2026-12-20", time = "09:00", note = "Youth")
+        store.dispatch(EventsEvent.Added(service))
+        store.dispatch(EventsEvent.SongAdded("e1", dev.bellville.hymnbook.core.songs.SongListEntry("bundle-a", "s-1")))
+        store.dispatch(EventsEvent.SongAdded("e1", dev.bellville.hymnbook.core.songs.SongListEntry("bundle-a", "s-12a")))
+
+        val reopened = EventsStore(kv, HymnJson)
+        reopened.load()
+        val loaded = reopened.state.value.byId("e1")
+        assertNotNull(loaded)
+        assertEquals("Youth", loaded.note)
+        assertEquals(listOf("s-1", "s-12a"), loaded.songs.map { it.songUuid })
+    }
+
+    @Test
+    fun `an older store without the events key loads empty`() = runTest {
+        val store = EventsStore(InMemoryKeyValueStore(), HymnJson)
+        store.load()
+        assertTrue(store.state.value.events.isEmpty())
     }
 }

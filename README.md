@@ -80,6 +80,25 @@ Five additions, each in its own commit on top of the rewrite:
 5. **Pitch pipe** — a starting note on the hymn screen: pick any of the twelve notes and hear it
    (equal-tempered sine tone through `TonePlayer`, Android `AudioTrack`); the choice is remembered.
 
+## Planning services
+
+The **Services** tab keeps named, once-off services planned ahead of time (the **My list** tab stays
+for a quick ad-hoc list):
+
+- Each service has a name, a date, an optional time and an optional note, plus its own ordered list
+  of hymns (add through the number keypad or text search, reorder with the chevrons, remove with ×).
+- Several services can share one day — e.g. "Sunday morning service" at 09:00 and "Sunday evening
+  service" at 18:30. Services are ordered by date, then time (untimed last), then name; the list is
+  split into **Upcoming** (today counts as upcoming) and **Past**.
+- The list can be shared as text (name, date, time, note, numbered hymns) via the share icon.
+- Editing a service changes its name, day, time or note without touching its hymns; deleting asks
+  first. Removing a hymn bundle prunes its hymns from every service, and uninstalled hymns show as
+  "Hymn no longer installed" until the bundle returns.
+
+Everything is local, stored under the `serviceEvents` key in the same settings file; calendar and
+time-format logic is pure Kotlin in `core/events` (day arithmetic, month grids, 24-hour time
+normalisation) and covered by `EventsTest`.
+
 ## Not ported (yet)
 
 - **Documents** — the server's document endpoints require a server-approved JWT (device access

@@ -89,6 +89,7 @@ import dev.bellville.hymnbook.ui.LocalWords
 import kotlinx.coroutines.delay
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.AudioLines
+import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Ellipsis
 import com.composables.icons.lucide.Lucide
@@ -354,6 +355,7 @@ fun TabBar(selected: Tab, listCount: Int, onSelect: (Tab) -> Unit) {
         Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
             TabItem(Tab.Songs, Lucide.AudioLines, words.tabSongs, selected == Tab.Songs, null) { onSelect(Tab.Songs) }
             TabItem(Tab.List, Lucide.ListChecks, words.tabList, selected == Tab.List, listCount.takeIf { it > 0 }) { onSelect(Tab.List) }
+            TabItem(Tab.Services, Lucide.CalendarDays, words.tabServices, selected == Tab.Services, null) { onSelect(Tab.Services) }
             TabItem(Tab.More, Lucide.Ellipsis, words.tabMore, selected == Tab.More, null) { onSelect(Tab.More) }
         }
     }

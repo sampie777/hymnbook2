@@ -36,6 +36,10 @@ import dev.bellville.hymnbook.ui.screens.HistoryScreen
 import dev.bellville.hymnbook.ui.screens.MoreScreen
 import dev.bellville.hymnbook.ui.screens.PresentationScreen
 import dev.bellville.hymnbook.ui.screens.SearchScreen
+import dev.bellville.hymnbook.ui.screens.ServiceDetailScreen
+import dev.bellville.hymnbook.ui.screens.ServiceEditorScreen
+import dev.bellville.hymnbook.ui.screens.ServicePickerScreen
+import dev.bellville.hymnbook.ui.screens.ServicesScreen
 import dev.bellville.hymnbook.ui.screens.SettingsScreen
 import dev.bellville.hymnbook.ui.screens.SongListScreen
 import dev.bellville.hymnbook.ui.screens.SongScreen
@@ -103,6 +107,7 @@ private fun AppContent(app: AppViewModel, settings: AppSettings, words: Words) {
                     when (route.tab) {
                         Tab.Songs -> SearchScreen(app, search, settings, toast)
                         Tab.List -> SongListScreen(app, toast)
+                        Tab.Services -> ServicesScreen(app, toast)
                         Tab.More -> MoreScreen(app, toast)
                     }
                 }
@@ -110,6 +115,9 @@ private fun AppContent(app: AppViewModel, settings: AppSettings, words: Words) {
             }
             is Route.Song -> SongScreen(app, route, toast)
             is Route.Present -> PresentationScreen(app, route)
+            is Route.Service -> ServiceDetailScreen(app, route, toast)
+            is Route.ServiceEditor -> ServiceEditorScreen(app, route.eventId)
+            is Route.ServicePicker -> ServicePickerScreen(app, route, toast)
             Route.Settings -> SettingsScreen(app, settings)
             Route.Bundles -> BundlesScreen(app, toast)
             Route.History -> HistoryScreen(app)

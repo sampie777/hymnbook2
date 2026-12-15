@@ -1,7 +1,6 @@
 package dev.bellville.hymnbook.ui.screens
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,25 +12,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.CloudDownload
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
@@ -45,21 +45,20 @@ import dev.bellville.hymnbook.core.songs.DailyHymn
 import dev.bellville.hymnbook.core.songs.displayTitle
 import dev.bellville.hymnbook.core.util.currentTimeMillis
 import dev.bellville.hymnbook.designsystem.accentText
-import dev.bellville.hymnbook.designsystem.bodySmall
 import dev.bellville.hymnbook.designsystem.caption
 import dev.bellville.hymnbook.designsystem.colors
 import dev.bellville.hymnbook.designsystem.components.Button
 import dev.bellville.hymnbook.designsystem.components.ButtonSize
-import dev.bellville.hymnbook.designsystem.components.ButtonVariant
-import dev.bellville.hymnbook.designsystem.components.Chip
 import dev.bellville.hymnbook.designsystem.components.IconButton
 import dev.bellville.hymnbook.designsystem.components.SegmentedControl
 import dev.bellville.hymnbook.designsystem.components.Spinner
 import dev.bellville.hymnbook.designsystem.components.Surface
 import dev.bellville.hymnbook.designsystem.components.TextField
+import dev.bellville.hymnbook.designsystem.eyebrow
 import dev.bellville.hymnbook.designsystem.heading
+import dev.bellville.hymnbook.designsystem.radii
+import dev.bellville.hymnbook.designsystem.radiusLarge
 import dev.bellville.hymnbook.designsystem.text
-import dev.bellville.hymnbook.designsystem.textSecondary
 import dev.bellville.hymnbook.designsystem.textTertiary
 import dev.bellville.hymnbook.designsystem.typography
 import dev.bellville.hymnbook.ui.AppViewModel
@@ -68,20 +67,13 @@ import dev.bellville.hymnbook.ui.Route
 import dev.bellville.hymnbook.ui.SearchMode
 import dev.bellville.hymnbook.ui.SearchRow
 import dev.bellville.hymnbook.ui.SearchViewModel
+import dev.bellville.hymnbook.ui.components.BundleFilterChips
 import dev.bellville.hymnbook.ui.components.EmptyState
+import dev.bellville.hymnbook.ui.components.HymnResultRow
 import dev.bellville.hymnbook.ui.components.NumberBadge
+import dev.bellville.hymnbook.ui.components.NumberKeypad
 import dev.bellville.hymnbook.ui.components.ScreenHeader
 import dev.bellville.hymnbook.ui.components.ToastHostState
-import dev.bellville.hymnbook.ui.components.Card
-import dev.bellville.hymnbook.designsystem.eyebrow
-import com.composables.icons.lucide.ChevronRight
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
-import dev.bellville.hymnbook.designsystem.radii
-import dev.bellville.hymnbook.designsystem.radiusLarge
-import dev.bellville.hymnbook.designsystem.surface
-import dev.bellville.hymnbook.ui.components.HighlightedText
 import dev.bellville.hymnbook.ui.countLabel
 
 /**
@@ -181,15 +173,17 @@ fun SearchScreen(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     items(results.rows, key = { it.ref.key }) { row ->
-                        ResultRow(
+                        val inList = list.contains(row.ref.bundle.uuid, row.ref.song.uuid)
+                        HymnResultRow(
                             row = row,
-                            inList = list.contains(row.ref.bundle.uuid, row.ref.song.uuid),
                             showBundle = catalogue.installed.size > 1,
+                            actionIcon = if (inList) Lucide.Check else Lucide.Plus,
+                            actionDescription = if (inList) words.removeFromList else words.addToList,
+                            actionTint = if (inList) Theme[colors][accentText] else Theme[colors][textTertiary],
                             onOpen = { openSong(row) },
-                            onToggleList = {
-                                val added = !list.contains(row.ref.bundle.uuid, row.ref.song.uuid)
-                                if (added) app.addToList(row.ref) else app.removeFromList(row.ref)
-                                toast.show(if (added) words.addedToList else words.removedFromList)
+                            onAction = {
+                                if (inList) app.removeFromList(row.ref) else app.addToList(row.ref)
+                                toast.show(if (inList) words.removedFromList else words.addedToList)
                             },
                         )
                     }
@@ -198,7 +192,7 @@ fun SearchScreen(
         }
 
         if (search.mode == SearchMode.Number) {
-            Keypad(
+            NumberKeypad(
                 onDigit = { search.press(it) },
                 onBackspace = { search.backspace() },
                 onClear = { search.clear() },
@@ -206,132 +200,6 @@ fun SearchScreen(
         }
     }
 }
-
-@Composable
-private fun BundleFilterChips(app: AppViewModel, catalogue: dev.bellville.hymnbook.core.catalogue.CatalogueState, settings: AppSettings, allLabel: String) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Chip(
-            text = allLabel,
-            selected = settings.selectedBundles.isEmpty(),
-            onClick = { app.updateSettings { it.copy(selectedBundles = emptyList()) } },
-        )
-        catalogue.installed.forEach { bundle ->
-            val selected = bundle.uuid in settings.selectedBundles
-            Chip(
-                text = bundle.abbreviation.ifBlank { bundle.name },
-                selected = selected,
-                onClick = {
-                    app.updateSettings { current ->
-                        val now = when {
-                            current.selectedBundles.isEmpty() -> listOf(bundle.uuid)
-                            selected -> current.selectedBundles - bundle.uuid
-                            else -> current.selectedBundles + bundle.uuid
-                        }
-                        current.copy(selectedBundles = now)
-                    }
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun ResultRow(
-    row: SearchRow,
-    inList: Boolean,
-    showBundle: Boolean,
-    onOpen: () -> Unit,
-    onToggleList: () -> Unit,
-) {
-    Surface(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.Top) {
-            NumberBadge(row.ref.song.number)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                HighlightedText(
-                    text = row.ref.song.displayTitle(),
-                    highlight = row.highlight,
-                    style = Theme[typography][heading],
-                    color = Theme[colors][text],
-                    maxLines = 2,
-                )
-                Spacer(Modifier.height(2.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        row.ref.bundle.name,
-                        style = Theme[typography][caption],
-                        color = Theme[colors][textTertiary],
-                        maxLines = 1,
-                    )
-                    if (row.verseName != null) {
-                        Text(
-                            " · ${row.verseName}",
-                            style = Theme[typography][caption],
-                            color = Theme[colors][accentText],
-                            maxLines = 1,
-                        )
-                    }
-                    if (row.approximate) {
-                        Text(
-                            " · ≈",
-                            style = Theme[typography][caption],
-                            color = Theme[colors][accentText],
-                            maxLines = 1,
-                        )
-                    }
-                }
-                if (row.snippet != null) {
-                    Spacer(Modifier.height(4.dp))
-                    HighlightedText(
-                        text = row.snippet,
-                        highlight = row.highlight,
-                        style = Theme[typography][bodySmall],
-                        color = Theme[colors][textSecondary],
-                        maxLines = 3,
-                    )
-                }
-            }
-            IconButton(
-                icon = if (inList) Lucide.Check else Lucide.Plus,
-                contentDescription = if (inList) "Remove from my list" else "Add to my list",
-                onClick = onToggleList,
-                tint = if (inList) Theme[colors][accentText] else Theme[colors][textTertiary],
-            )
-        }
-    }
-}
-
-@Composable
-private fun Keypad(onDigit: (Char) -> Unit, onBackspace: () -> Unit, onClear: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        listOf("123", "456", "789").forEach { line ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                line.forEach { digit ->
-                    Button(
-                        text = digit.toString(),
-                        onClick = { onDigit(digit) },
-                        modifier = Modifier.weight(1f),
-                        variant = ButtonVariant.Secondary,
-                        size = ButtonSize.Medium,
-                    )
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Button("⌫", onClick = onBackspace, modifier = Modifier.weight(1f), variant = ButtonVariant.Ghost, size = ButtonSize.Medium)
-            Button("0", onClick = { onDigit('0') }, modifier = Modifier.weight(1f), variant = ButtonVariant.Secondary, size = ButtonSize.Medium)
-            Button("Clear", onClick = onClear, modifier = Modifier.weight(1f), variant = ButtonVariant.Ghost, size = ButtonSize.Medium)
-        }
-    }
-}
-
 
 /** "Today's hymn": one hymn for the day, tappable to open it. */
 @Composable
@@ -365,7 +233,12 @@ private fun DailyHymnCard(daily: SongRef, onOpen: () -> Unit) {
                     )
                 }
                 NumberBadge(daily.song.number)
-                UnstyledIcon(Lucide.ChevronRight, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.padding(start = 6.dp).size(18.dp))
+                UnstyledIcon(
+                    Lucide.ChevronRight,
+                    contentDescription = null,
+                    tint = Theme[colors][textTertiary],
+                    modifier = Modifier.padding(start = 6.dp).size(18.dp),
+                )
             }
         }
     }

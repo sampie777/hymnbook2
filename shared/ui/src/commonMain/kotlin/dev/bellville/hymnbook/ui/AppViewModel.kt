@@ -8,6 +8,12 @@ import androidx.lifecycle.viewModelScope
 import dev.bellville.hymnbook.core.catalogue.CatalogueEvent
 import dev.bellville.hymnbook.core.catalogue.CatalogueSession
 import dev.bellville.hymnbook.core.catalogue.CatalogueState
+import dev.bellville.hymnbook.core.events.EventsEvent
+import dev.bellville.hymnbook.core.events.EventsState
+import dev.bellville.hymnbook.core.events.EventsStore
+import dev.bellville.hymnbook.core.events.ServiceEvent
+import dev.bellville.hymnbook.core.events.newEventId
+import dev.bellville.hymnbook.core.events.serviceListText
 import dev.bellville.hymnbook.core.history.HistoryEvent
 import dev.bellville.hymnbook.core.history.HistoryStore
 import dev.bellville.hymnbook.core.history.HistoryState
@@ -23,6 +29,7 @@ import dev.bellville.hymnbook.core.songs.SongListEntry
 import dev.bellville.hymnbook.core.songs.SongListEvent
 import dev.bellville.hymnbook.core.songs.SongListStore
 import dev.bellville.hymnbook.core.songs.SongListState
+import dev.bellville.hymnbook.core.util.currentTimeMillis
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
@@ -38,12 +45,14 @@ class AppViewModel(
     private val history: HistoryStore,
     private val sharer: TextSharer,
     private val tonePlayer: TonePlayer,
+    private val events: EventsStore,
 ) : ViewModel() {
 
     val settings: StateFlow<AppSettings?> = settingsStore.settings
     val catalogueState: StateFlow<CatalogueState> = catalogue.state
     val songListState: StateFlow<SongListState> = songList.state
     val historyState: StateFlow<HistoryState> = history.state
+    val eventsState: StateFlow<EventsState> = events.state
 
     var route: Route by mutableStateOf(Route.Tabs(Tab.Songs))
         private set
@@ -54,6 +63,7 @@ class AppViewModel(
             settingsStore.load()
             songList.load()
             history.load()
+            events.load()
             catalogue.start()
         }
     }
@@ -74,6 +84,11 @@ class AppViewModel(
     fun switchTab(tab: Tab) {
         backStack.clear()
         route = Route.Tabs(tab)
+    }
+
+    /** Swaps the current page for [to] without keeping the old one on the back stack. */
+    fun replaceRoute(to: Route) {
+        route = to
     }
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
@@ -104,6 +119,7 @@ class AppViewModel(
             catalogue.remove(uuid)
             songList.dispatch(SongListEvent.BundleRemoved(uuid))
             history.dispatch(HistoryEvent.BundleRemoved(uuid))
+            events.dispatch(EventsEvent.BundleRemoved(uuid))
         }
     }
 
@@ -126,6 +142,45 @@ class AppViewModel(
     /** Hands [text] to the platform's share sheet. */
     fun share(subject: String, text: String) {
         sharer.share(subject, text)
+    }
+
+    /** Creates a service and returns its id so the caller can open it straight away. */
+    fun createService(name: String, date: String, time: String?, note: String): String {
+        val id = newEventId(currentTimeMillis(), events.state.value.events.map { it.id }.toSet())
+        val service = ServiceEvent(id = id, name = name.trim(), date = date, time = time, note = note.trim())
+        viewModelScope.launch { events.dispatch(EventsEvent.Added(service)) }
+        return id
+    }
+
+    fun updateService(service: ServiceEvent) {
+        viewModelScope.launch { events.dispatch(EventsEvent.Updated(service)) }
+    }
+
+    fun removeService(eventId: String) {
+        viewModelScope.launch { events.dispatch(EventsEvent.Removed(eventId)) }
+    }
+
+    fun addSongToService(eventId: String, ref: SongRef) {
+        viewModelScope.launch {
+            events.dispatch(EventsEvent.SongAdded(eventId, SongListEntry(ref.bundle.uuid, ref.song.uuid)))
+        }
+    }
+
+    fun removeSongFromService(eventId: String, entry: SongListEntry) {
+        viewModelScope.launch { events.dispatch(EventsEvent.SongRemoved(eventId, entry)) }
+    }
+
+    fun moveServiceSong(eventId: String, index: Int, delta: Int) {
+        viewModelScope.launch { events.dispatch(EventsEvent.SongMoved(eventId, index, delta)) }
+    }
+
+    fun clearServiceSongs(eventId: String) {
+        viewModelScope.launch { events.dispatch(EventsEvent.SongsCleared(eventId)) }
+    }
+
+    /** Shares a service's ordered hymn list as text. */
+    fun shareService(service: ServiceEvent, songs: List<SongRef>) {
+        sharer.share(service.name, serviceListText(service, songs))
     }
 
     fun dismissError() {
