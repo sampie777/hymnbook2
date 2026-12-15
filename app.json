@@ -1,7 +1,0 @@
-{
-  "name": "hymnbook2",
-  "displayName": "Hymnbook",
-  "homepage": "https://sajansen.nl",
-  "databaseHost": "https://jschedule.sajansen.nl",
-  "hymnbookHost": "https://hymnbook.sajansen.nl"
-}

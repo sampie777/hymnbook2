@@ -1,0 +1,97 @@
+# Android CI: core + Compose host tests, then a release (R8) APK uploaded as an artifact.
+#
+# Baseline: Kyllene's ci.yml (https://github.com/igitur/kyllene/blob/master/.github/workflows/ci.yml) —
+# pinned actions, an optional Gradle cache key, --no-daemon, host tests and the APK in separate jobs.
+# Differences here: standard ubuntu-latest runners (no Namespace profile), only the modules this app has
+# (no wear/pebble/lint), and the APK job builds assembleRelease with the project's debug signing config,
+# because no release keystore is configured for a proof-of-concept fork.
+name: CI
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      # Pinned to commits, not tags, so a moved tag can't change what runs here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: jetbrains
+          java-version: "25"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      # The only secret is GRADLE_ENCRYPTION_KEY (openssl rand -base64 16); without it (forks, or
+      # before it's set) the build still works, just slower.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
+      - name: Core tests and Compose host tests
+        run: >
+          ./gradlew --no-daemon --no-configuration-cache
+          -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+          -Dkotlin.daemon.jvmargs="-Xmx3g"
+          :shared:core:jvmTest :shared:ui:testAndroidHostTest
+
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: jetbrains
+          java-version: "25"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
+      # assembleRelease is R8-minified, as the app ships; signing is signingConfigs.getByName("debug")
+      # in androidApp/build.gradle.kts until a real release keystore exists.
+      - name: Build release APK (R8)
+        run: >
+          ./gradlew --no-daemon --no-configuration-cache
+          -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+          -Dkotlin.daemon.jvmargs="-Xmx3g"
+          :androidApp:assembleRelease
+
+      - name: Verify the APK is signed and name it
+        run: |
+          set -eu
+          apk=androidApp/build/outputs/apk/release/androidApp-release.apk
+          [ -f "$apk" ] || { echo "::error::No release APK at $apk"; exit 1; }
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          apksigner=$(find "$sdk/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n1)
+          [ -x "$apksigner" ] || { echo "::error::apksigner not found under $sdk"; exit 1; }
+          "$apksigner" verify --verbose "$apk"
+          version=$(grep -E '^versionName=' version.properties | head -n1 | cut -d= -f2 | tr -d '\r')
+          mkdir -p dist
+          cp "$apk" "dist/hymnbook-$version.apk"
+          (cd dist && sha256sum "hymnbook-$version.apk" > "hymnbook-$version.apk.sha256")
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hymnbook-apk
+          path: |
+            dist/hymnbook-*.apk
+            dist/hymnbook-*.apk.sha256
+          if-no-files-found: error
