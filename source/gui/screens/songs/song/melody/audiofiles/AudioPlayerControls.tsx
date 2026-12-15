@@ -178,7 +178,7 @@ const AudioPlayerControls: React.FC<Props> = ({ song, showMelodySettings }) => {
   </SafeAreaView>;
 };
 
-const createStyles = ({ colors }: ThemeContextProps) => StyleSheet.create({
+const createStyles = ({ isEink, colors }: ThemeContextProps) => StyleSheet.create({
   container: {
     backgroundColor: colors.surface1,
     borderTopWidth: 1,
@@ -196,7 +196,7 @@ const createStyles = ({ colors }: ThemeContextProps) => StyleSheet.create({
     elevation: 9
   },
   progressBarPosition: {
-    backgroundColor: colors.background,
+    backgroundColor: isEink ? colors.border.light : colors.background,
     opacity: 1,
     marginTop: 1,
     height: "100%",

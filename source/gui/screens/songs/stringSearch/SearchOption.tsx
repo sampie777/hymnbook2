@@ -23,16 +23,19 @@ const SearchOption: React.FC<Props> = ({ title, active, onPress }) => {
   </TouchableOpacity>;
 };
 
-const createStyles = ({ colors }: ThemeContextProps) => StyleSheet.create({
+const createStyles = ({ isEink, colors }: ThemeContextProps) => StyleSheet.create({
   container: {
     backgroundColor: colors.surface1,
+    borderColor: colors.border.default,
+    borderWidth: isEink ? 1 : 0,
     borderRadius: 50,
     marginHorizontal: 5,
     paddingHorizontal: 22,
     paddingVertical: 7,
   },
   containerActive: {
-    backgroundColor: colors.primary.variant
+    backgroundColor: colors.primary.variant,
+    borderColor: colors.primary.variant,
   },
   title: {
     color: colors.text.default,

@@ -60,9 +60,11 @@ const VersePickerItem: React.FC<ComponentProps> = ({
 export default VersePickerItem;
 
 
-const createStyles = ({ isDark, colors }: ThemeContextProps) => StyleSheet.create({
+const createStyles = ({ isDark, isEink, colors }: ThemeContextProps) => StyleSheet.create({
   container: {
     backgroundColor: colors.surface1,
+    borderColor: colors.border.default,
+    borderWidth: isEink ? 1 : 0,
     justifyContent: "center",
     alignItems: "center",
     marginHorizontal: 8,
@@ -74,7 +76,8 @@ const createStyles = ({ isDark, colors }: ThemeContextProps) => StyleSheet.creat
     paddingVertical: 10
   },
   containerSelected: {
-    backgroundColor: colors.primary.variant
+    backgroundColor: colors.primary.variant,
+    borderColor: colors.primary.variant,
   },
 
   text: {
@@ -88,18 +91,18 @@ const createStyles = ({ isDark, colors }: ThemeContextProps) => StyleSheet.creat
     opacity: 1
   },
 
-  intro: {
-    backgroundColor: isDark ? "#259332" : "#b6fdbf"
-  },
-  chorus: {
-    backgroundColor: isDark ? "#bb1ac5" : "#fcd0ff"
-  },
-  bridge: {
-    backgroundColor: isDark ? "#269b8c" : "#b7f5ed"
-  },
-  end: {
-    backgroundColor: isDark ? "#a62828" : "#fdd8d8"
-  }
+  intro: isEink
+    ? { backgroundColor: colors.surface2, borderColor: colors.text.default, borderWidth: 1.5 }
+    : { backgroundColor: isDark ? "#259332" : "#b6fdbf" },
+  chorus: isEink
+    ? { backgroundColor: colors.surface2, borderColor: colors.text.default, borderWidth: 1.5 }
+    : { backgroundColor: isDark ? "#bb1ac5" : "#fcd0ff" },
+  bridge: isEink
+    ? { backgroundColor: colors.surface2, borderColor: colors.text.default, borderWidth: 1.5 }
+    : { backgroundColor: isDark ? "#269b8c" : "#b7f5ed" },
+  end: isEink
+    ? { backgroundColor: colors.surface2, borderColor: colors.text.default, borderWidth: 1.5 }
+    : { backgroundColor: isDark ? "#a62828" : "#fdd8d8" }
 });
 
 export const versePickerItemStyles = createStyles;

@@ -35,11 +35,13 @@ const DisposableMessage: React.FC<ComponentProps>
 
 export default DisposableMessage;
 
-const createStyles = ({ colors }: ThemeContextProps) => StyleSheet.create({
+const createStyles = ({ isEink, colors }: ThemeContextProps) => StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fff",
+    backgroundColor: colors.surface2,
+    borderColor: colors.border.default,
+    borderWidth: isEink ? 1 : 0,
     margin: 15,
     marginBottom: 0,
     padding: 20,

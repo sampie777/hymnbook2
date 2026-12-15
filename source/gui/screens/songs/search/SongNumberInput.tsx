@@ -37,7 +37,7 @@ const SongNumberInput: React.FC<Props> = ({ value, previousValue, onPress, useSm
 
 export default SongNumberInput;
 
-const createStyles = ({ isDark }: ThemeContextProps) => StyleSheet.create({
+const createStyles = ({ isDark, colors }: ThemeContextProps) => StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center"
@@ -46,7 +46,7 @@ const createStyles = ({ isDark }: ThemeContextProps) => StyleSheet.create({
     flexDirection: "row",
     justifyContent: "center",
     borderBottomWidth: 2,
-    borderBottomColor: isDark ? "#404040" : "#ddd",
+    borderBottomColor: isDark ? "#404040" : colors.border.default,
     minWidth: 140
   },
 });

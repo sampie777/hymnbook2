@@ -61,11 +61,11 @@ const LoadingOverlay: React.FC<Props> =
 
 export default LoadingOverlay;
 
-const createStyles = ({ isDark, colors }: ThemeContextProps) => StyleSheet.create({
+const createStyles = ({ isDark, isEink, colors }: ThemeContextProps) => StyleSheet.create({
   container: {
     flex: 1,
     position: "absolute",
-    backgroundColor: isDark ? colors.background : "#fffc",
+    backgroundColor: (isDark || isEink) ? colors.background : "#fffc",
     top: 0,
     left: 0,
     right: 0,

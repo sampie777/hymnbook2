@@ -5,6 +5,9 @@ import { rollbar } from "../rollbar";
 import { sanitizeErrorForRollbar } from "../utils/utils.ts";
 import { UpdateMode } from "realm";
 
+export type Optional<T> = T | null;
+export type OptionalBoolean = Optional<boolean>;
+
 class SettingsProvider {
   static set(key: string, value: string) {
     if (!Db.settings.isConnected()) {
@@ -28,7 +31,7 @@ class SettingsProvider {
     return this.set(key, stringValue);
   }
 
-  static setObject(key: string, value: boolean) {
+  static setObject(key: string, value: any) {
     const stringValue = JSON.stringify(value);
     return this.set(key, stringValue);
   }

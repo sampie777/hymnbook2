@@ -100,7 +100,7 @@ const ConfirmationModal: React.FC<ComponentProps> = ({
 
 export default ConfirmationModal;
 
-const createStyles = ({ isDark, colors, fontFamily }: ThemeContextProps) => StyleSheet.create({
+const createStyles = ({ isDark, isEink, colors, fontFamily }: ThemeContextProps) => StyleSheet.create({
   centeredView: {
     flex: 1,
     justifyContent: "center",
@@ -112,6 +112,8 @@ const createStyles = ({ isDark, colors, fontFamily }: ThemeContextProps) => Styl
     margin: 20,
     minWidth: 220,
     backgroundColor: colors.surface2,
+    borderColor: colors.border.default,
+    borderWidth: isEink ? 1 : 0,
     borderRadius: 8,
     alignItems: "stretch",
     shadowColor: "#000",

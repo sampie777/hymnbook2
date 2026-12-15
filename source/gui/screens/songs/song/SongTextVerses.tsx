@@ -210,19 +210,19 @@ const SongTextVerses: React.FC<SongTextVersesProps> = ({
 
 export default memo(SongTextVerses);
 
-const createStyles = ({ colors, fontFamily, isDark }: ThemeContextProps) => StyleSheet.create({
+const createStyles = ({ colors, fontFamily, isDark, isEink }: ThemeContextProps) => StyleSheet.create({
   container: {},
   verseBox: {
     paddingVertical: 4,
     paddingHorizontal: 8,
     marginHorizontal: -8,
     borderRadius: 6,
-    borderLeftWidth: 3,
+    borderLeftWidth: isEink ? 4 : 3,
     borderLeftColor: "transparent",
   },
   verseHighlightBox: {
     borderLeftColor: colors.primary.default,
-    backgroundColor: isDark ? "rgba(30, 144, 255, 0.16)" : "rgba(30, 144, 255, 0.1)",
+    backgroundColor: isDark ? "rgba(30, 144, 255, 0.16)" : (isEink ? "transparent" : "rgba(30, 144, 255, 0.1)"),
   },
   title: {
     color: colors.verseTitle,

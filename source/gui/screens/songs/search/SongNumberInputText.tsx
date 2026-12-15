@@ -71,7 +71,7 @@ export const SongNumberInputTextMacBook: React.FC<Props & {
     accessibilityElementsHidden={!value}></TextInput>
 };
 
-const createStyles = ({ isDark, colors, fontFamily }: ThemeContextProps) => StyleSheet.create({
+const createStyles = ({ isDark, isEink, colors, fontFamily }: ThemeContextProps) => StyleSheet.create({
   text: {
     fontSize: 70,
     textAlign: "center",
@@ -79,9 +79,9 @@ const createStyles = ({ isDark, colors, fontFamily }: ThemeContextProps) => Styl
     color: colors.text.light,
   },
   placeholder: {
-    color: isDark ? (isIOS ? "#303030" : "#2a2a2a00") : "#e5e5e5",
+    color: isDark ? (isIOS ? "#303030" : "#2a2a2a00") : (isEink ? colors.text.disabled : "#e5e5e5"),
     textShadowColor: isDark ? (isIOS ? "#404040" : "#404040aa") : "#ddd",
-    textShadowRadius: 12
+    textShadowRadius: isEink ? 0 : 12
   },
   textSmaller: {
     fontSize: 40

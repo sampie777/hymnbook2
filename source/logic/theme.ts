@@ -142,6 +142,53 @@ export const darkColors: ThemeColors = {
   },
 };
 
+export const einkColors: ThemeColors = {
+  ...lightColors,
+  primary: {
+    default: "dodgerblue",
+    variant: "dodgerblue",
+    light: "#2776cc"
+  },
+  background: "#ffffff",
+  surface1: "#ffffff",
+  surface2: "#ffffff",
+  surface3: "#444444",
+  text: {
+    ...lightColors.text,
+    light: "#333333",
+    lighter: "#555555",
+    disabled: "#999999",
+    header: "#000000",
+    highlighted: {
+      foreground: "#ffffff",
+      background: "#222222"
+    },
+    success: "#008800",
+    warning: "#cc6600",
+    error: "#cc0000",
+  },
+  verseTitle: "#000000",
+  url: "#1576d5",
+  button: {
+    default: "#ffffff",
+    variant: "#ffffff"
+  },
+  border: {
+    default: "#888888",
+    light: "#aaaaaa",
+    variant: "#555555",
+    lightVariant: "#888888",
+  },
+  notes: {
+    color: "#000000",
+    lines: "#222222"
+  },
+  switchComponent: {
+    thumb: isIOS ? "#ffffff" : "dodgerblue",
+    background: "#cccccc"
+  },
+};
+
 export interface ThemeFontFamilies {
   sansSerif: string,
   sansSerifLight: string,

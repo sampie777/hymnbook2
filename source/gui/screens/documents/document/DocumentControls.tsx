@@ -157,7 +157,7 @@ const DocumentControls: React.FC<Props> =
 
 export default DocumentControls;
 
-const createStyles = ({ colors }: ThemeContextProps) => StyleSheet.create({
+const createStyles = ({ isEink, colors }: ThemeContextProps) => StyleSheet.create({
   container: {
     alignItems: "center",
     flexDirection: "row",
@@ -186,16 +186,20 @@ const createStyles = ({ colors }: ThemeContextProps) => StyleSheet.create({
       width: 0,
       height: 2
     },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5
+    shadowOpacity: isEink ? 0 : 0.25,
+    shadowRadius: isEink ? 0 : 3.84,
+    elevation: isEink ? 0 : 5
   },
   buttonDisabled: {
     backgroundColor: colors.button.variant,
-    elevation: 2
+    borderColor: colors.border.default,
+    borderWidth: isEink ? 1 : 0,
+    elevation: isEink ? 0 : 2
   },
   buttonInvert: {
-    backgroundColor: colors.button.default
+    backgroundColor: colors.button.default,
+    borderColor: colors.border.default,
+    borderWidth: isEink ? 1 : 0,
   },
 
   buttonText: {

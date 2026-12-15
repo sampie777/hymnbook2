@@ -25,7 +25,7 @@ const IconLabel: React.FC<Props> = ({ text, iconSource, iconSize = 60, iconStyle
   </View>;
 };
 
-const createStyles = ({ colors }: ThemeContextProps, iconSize = 60) => StyleSheet.create({
+const createStyles = ({ isEink, colors }: ThemeContextProps, iconSize = 60) => StyleSheet.create({
   container: {
     flexDirection: "row-reverse",
     alignItems: "center"
@@ -33,7 +33,8 @@ const createStyles = ({ colors }: ThemeContextProps, iconSize = 60) => StyleShee
   icon: {
     height: iconSize,
     width: iconSize,
-    backgroundColor: "#d7dcfa",
+    backgroundColor: isEink ? colors.surface2 : "#d7dcfa",
+    borderWidth: isEink ? 1 : 0,
     borderRadius: iconSize,
     borderColor: colors.primary.light,
     left: -(iconSize / 2)

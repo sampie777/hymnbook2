@@ -68,13 +68,13 @@ export const BackspaceKey: React.FC<{
   };
 
 
-const createStyles = ({ colors, fontFamily }: ThemeContextProps) => StyleSheet.create({
+const createStyles = ({ isEink, colors, fontFamily }: ThemeContextProps) => StyleSheet.create({
   key: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: colors.surface2,
-    borderColor: colors.background,
+    borderColor: isEink ? colors.border.default : colors.background,
     borderWidth: 1
   },
   keyText: {

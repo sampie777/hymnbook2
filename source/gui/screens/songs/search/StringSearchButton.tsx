@@ -65,7 +65,7 @@ const StringSearchButton: React.FC<Props> = ({
   </View>;
 };
 
-const createStyles = ({ colors }: ThemeContextProps) => StyleSheet.create({
+const createStyles = ({ isEink, colors }: ThemeContextProps) => StyleSheet.create({
   containerBase: {
     bottom: 20,
     flex: 1,
@@ -86,18 +86,20 @@ const createStyles = ({ colors }: ThemeContextProps) => StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: colors.surface1,
+    borderColor: colors.border.default,
+    borderWidth: isEink ? 1 : 0,
     borderRadius: 50,
     height: 50,
     width: 50,
 
-    elevation: 2,
+    elevation: isEink ? 0 : 2,
     shadowColor: "#000",
     shadowOffset: {
       width: 0,
       height: 1
     },
-    shadowOpacity: 0.18,
-    shadowRadius: 1.00
+    shadowOpacity: isEink ? 0 : 0.18,
+    shadowRadius: isEink ? 0 : 1.00
   },
   buttonTopLeft: {
     height: 50,

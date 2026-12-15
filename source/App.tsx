@@ -79,13 +79,15 @@ const InitialLoadingScreen: React.FC = () => {
 };
 
 const RootNavigation = () => {
-  const styles = createStyles(useTheme());
+  const theme = useTheme();
+  const styles = createStyles(theme);
   return <RootNav.Navigator initialRouteName={HomeRoute}
                             screenOptions={{
                               contentStyle: { backgroundColor: 'transparent' },
                               headerStyle: styles.tabBarHeader,
                               headerTitleStyle: styles.tabBarHeaderTitle,
-                              headerTintColor: styles.tabBarHeaderTitle.color
+                              headerTintColor: styles.tabBarHeaderTitle.color,
+                              headerShadowVisible: !theme.isEink,
                             }}>
     <RootNav.Screen name={TutorialRoute} component={TutorialScreen}
                     options={{
@@ -303,7 +305,7 @@ const App: React.FC = () =>
 
 export default App;
 
-const createStyles = ({ colors, isDark, fontFamily }: ThemeContextProps) => StyleSheet.create({
+const createStyles = ({ colors, isDark, isEink, fontFamily }: ThemeContextProps) => StyleSheet.create({
   safeAreaView: {
     flex: 1,
     backgroundColor: colors.background,
@@ -311,15 +313,16 @@ const createStyles = ({ colors, isDark, fontFamily }: ThemeContextProps) => Styl
 
   tabBar: {
     backgroundColor: colors.surface1,
-    borderTopColor: colors.background,
+    borderTopColor: isEink ? colors.border.default : colors.background,
+    borderTopWidth: isEink ? 1 : undefined,
     shadowOpacity: 0,
     elevation: 0
   },
 
   tabBarHeader: {
     backgroundColor: colors.surface1 as string,
-    shadowOpacity: isDark ? 0 : undefined,
-    elevation: isDark ? 2 : undefined,
+    shadowOpacity: (isDark || isEink) ? 0 : undefined,
+    elevation: isEink ? 0 : (isDark ? 2 : undefined),
   },
   tabBarHeaderTitle: {
     color: colors.text.header as string,

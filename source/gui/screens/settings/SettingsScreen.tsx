@@ -7,6 +7,8 @@ import { rollbar } from "../../../logic/rollbar";
 import { Analytics } from "../../../logic/analytics";
 import { SongSearch } from "../../../logic/songs/songSearch";
 import { capitalize, isAndroid } from "../../../logic/utils/utils.ts";
+import { isEInkDisplay, isEInkThemeEnabled } from "../../../logic/utils/eink.ts";
+import { OptionalBoolean } from "../../../logic/settings/settingsBase.ts";
 import { Security } from "../../../logic/security";
 import { useFocusEffect } from "@react-navigation/native";
 import { ThemeContextProps, useTheme } from "../../components/providers/ThemeProvider";
@@ -46,6 +48,7 @@ const SettingsScreen: React.FC = () => {
   const [easterEggEnableDevModeCount, setEasterEggEnableDevModeCount] = useState(0);
   const [showAdvancedSettings, setShowAdvancedSettings] = useState(false);
   const [headerVerticalPositions, setHeaderVerticalPositions] = useState<{ [key: string]: number }>({});
+  const [einkThemeOverride, setEinkThemeOverride] = useState<OptionalBoolean>(Settings.einkTheme);
 
   const appContext = useAppContext();
   const theme = useTheme();
@@ -83,6 +86,7 @@ const SettingsScreen: React.FC = () => {
   };
 
   const reloadSettings = () => {
+    setEinkThemeOverride(Settings.einkTheme);
     setReloading(true);
     setTimeout(() => setReloading(false), 100);
   };
@@ -103,6 +107,13 @@ const SettingsScreen: React.FC = () => {
         ToastAndroid.show("You're now a developer!", ToastAndroid.LONG);
       }
     }
+  };
+
+  const disableEinkTheme = () => {
+    if (!isEInkThemeEnabled()) return;
+    Settings.einkTheme = false;
+    setEinkThemeOverride(false);
+    reloadSettings();
   };
 
   const registerHeaderVerticalPosition = (title: string, y: number) => {
@@ -211,15 +222,43 @@ const SettingsScreen: React.FC = () => {
                                 newValue = "light";
 
                               setValue(newValue);
+                              disableEinkTheme();
                               theme.reload();
                             }}
-                            onLongPress={(setValue) => setValue("")}  // Set default
+                            onLongPress={(setValue) => {
+                              setValue("");
+                              disableEinkTheme();
+                              theme.reload();
+                            }}  // Set default
                             valueRender={it => {
                               if (it === "") {
                                 return "System (auto)";
                               }
                               return capitalize(it);
                             }} />
+          <SettingSwitchComponent title={"E-ink theme"}
+                                  value={isEInkThemeEnabled()}
+                                  description={
+                                    einkThemeOverride === null
+                                      ? `Use a pure-white, high-contrast light theme for e-ink displays.`
+                                      : "Use a pure-white, high-contrast light theme for e-ink displays. Hold to reset to auto-detect."
+                                  }
+                                  onPress={(setValue, _key, newValue) => {
+                                    Settings.einkTheme = newValue;
+                                    setEinkThemeOverride(newValue);
+                                    setValue(newValue);
+                                    if (newValue && Settings.theme !== "light") {
+                                      Settings.theme = "light";
+                                      reloadSettings();
+                                    }
+                                    theme.reload();
+                                  }}
+                                  onLongPress={(setValue) => {
+                                    Settings.einkTheme = null;
+                                    setEinkThemeOverride(null);
+                                    setValue(isEInkDisplay());
+                                    theme.reload();
+                                  }} />
           <SettingSwitchComponent title={"Keep screen on"}
                                   onLongPress={(setValue) => setValue(true)}
                                   keyName={"keepScreenAwake"}

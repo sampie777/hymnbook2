@@ -1,5 +1,5 @@
 import { AccessRequestStatus } from "./logic/server/models";
-import { SettingsBaseClass } from "./logic/settings/settingsBase";
+import { OptionalBoolean, SettingsBaseClass } from "./logic/settings/settingsBase";
 import { SongSearch } from "./logic/songs/songSearch";
 import { DocumentSearch } from "./logic/documents/documentSearch.ts";
 import { MelodyTextAlignment } from "./logic/songs/abc/utils.ts";
@@ -9,6 +9,7 @@ class SettingsClass extends SettingsBaseClass {
   keepScreenAwake = true;
   appOpenedTimes = 0;
   theme = "";
+  einkTheme: OptionalBoolean = null;
   enableTextSelection = true;
 
   // Song search

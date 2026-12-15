@@ -81,7 +81,7 @@ export const SearchResultItemBaseComponent: React.FC<{
     </OffscreenTouchableOpacity>;
   };
 
-const createStyles = ({ colors }: ThemeContextProps) => StyleSheet.create({
+const createStyles = ({ isEink, colors }: ThemeContextProps) => StyleSheet.create({
   container: {
     marginBottom: 1,
     backgroundColor: colors.surface1,
@@ -116,6 +116,8 @@ const createStyles = ({ colors }: ThemeContextProps) => StyleSheet.create({
     fontSize: 22,
     color: colors.primary.light,
     backgroundColor: colors.surface2,
+    borderColor: colors.border.default,
+    borderWidth: isEink ? 1 : 0,
     borderRadius: 23,
     alignItems: "center",
     justifyContent: "center",
@@ -124,9 +126,9 @@ const createStyles = ({ colors }: ThemeContextProps) => StyleSheet.create({
       width: 0,
       height: 1
     },
-    shadowOpacity: 0.22,
-    shadowRadius: 2.22,
-    elevation: 3
+    shadowOpacity: isEink ? 0 : 0.22,
+    shadowRadius: isEink ? 0 : 2.22,
+    elevation: isEink ? 0 : 3
   },
   buttonHighlight: {
     color: colors.primary.default
