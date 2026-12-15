@@ -127,7 +127,7 @@ class AppUiTest {
         composeRule.waitForIdle()
         composeRule.waitUntil(10_000) {
             composeRule.onAllNodesWithText("Hymns").fetchSemanticsNodes().isNotEmpty() &&
-                composeRule.onAllNodesWithText("Lofsy die Heer", substring = true).fetchSemanticsNodes().isEmpty()
+                composeRule.onAllNodesWithText("Hymn number").fetchSemanticsNodes().isNotEmpty()
         }
     }
 
@@ -154,6 +154,18 @@ class AppUiTest {
         }
         capture("04-hymn-in-list")
 
+        composeRule.onNodeWithContentDescription("Sing along").performClick()
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithText("1 / 2").fetchSemanticsNodes().isNotEmpty()
+        }
+        capture("05-sing-along")
+        composeRule.onAllNodesWithText("Next")[0].performClick()
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithText("2 / 2").fetchSemanticsNodes().isNotEmpty()
+        }
+        capture("06-sing-along-verse-2")
+        composeRule.onNodeWithContentDescription("Close").performClick()
+
         composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.waitUntil(10_000) {
             composeRule.onAllNodesWithText("My list").fetchSemanticsNodes().isNotEmpty()
@@ -162,11 +174,11 @@ class AppUiTest {
         composeRule.waitUntil(10_000) {
             composeRule.onAllNodesWithText("1 hymn").fetchSemanticsNodes().isNotEmpty()
         }
-        capture("05-my-list")
+        capture("07-my-list")
 
         val dir = File("build/screenshots")
         val files = dir.listFiles { f -> f.name.endsWith(".png") }?.map { it.name }.orEmpty()
-        assertTrue(files.any { it.startsWith("05-my-list") }, "screenshots were saved: $files")
+        assertTrue(files.any { it.startsWith("07-my-list") }, "screenshots were saved: $files")
     }
 
     private fun capture(name: String) {

@@ -103,6 +103,11 @@ data class Words(
     val dailyHymnSetting: String = "Show Today's hymn",
     val dailyHymnSettingHint: String = "One hymn picked for the day on the Songs tab",
     val open: String = "Open",
+    val singAlong: String = "Sing along",
+    val next: String = "Next",
+    val previous: String = "Previous",
+    val done: String = "Done",
+    val close: String = "Close",
 )
 
 /** "1 hymn" / "5 hymns", "1 bundle" / "3 bundles". */

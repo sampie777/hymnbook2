@@ -7,6 +7,7 @@ enum class Tab { Songs, List, More }
 sealed interface Route {
     data class Tabs(val tab: Tab = Tab.Songs) : Route
     data class Song(val bundleUuid: String, val songUuid: String, val highlight: String? = null) : Route
+    data class Present(val bundleUuid: String, val songUuid: String) : Route
     data object Settings : Route
     data object Bundles : Route
     data object History : Route

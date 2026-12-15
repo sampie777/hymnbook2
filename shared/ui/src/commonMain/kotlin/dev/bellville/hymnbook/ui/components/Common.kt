@@ -421,7 +421,8 @@ fun ToastHost(state: ToastHostState) {
             delay(2_000)
             if (state.message == message) state.clear()
         }
-        Box(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 24.dp), contentAlignment = Alignment.BottomCenter) {
+        // Sits above the tab bar and a screen's bottom action row, so a toast never hides a button.
+        Box(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 96.dp), contentAlignment = Alignment.BottomCenter) {
             Toast(message)
         }
     }

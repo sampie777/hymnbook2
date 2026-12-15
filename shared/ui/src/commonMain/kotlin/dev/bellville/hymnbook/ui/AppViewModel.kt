@@ -73,6 +73,13 @@ class AppViewModel(
         viewModelScope.launch { settingsStore.update(transform) }
     }
 
+    /** Grows or shrinks the verse text, clamped to what still fits a phone. */
+    fun nudgeSongScale(delta: Float) {
+        viewModelScope.launch {
+            settingsStore.update { it.copy(songScale = (it.songScale + delta).coerceIn(0.7f, 2.2f)) }
+        }
+    }
+
     fun refreshCatalogue() {
         viewModelScope.launch { catalogue.refresh() }
     }

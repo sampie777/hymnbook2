@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Maximize2
 import com.composables.icons.lucide.Minus
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.X
@@ -82,6 +83,11 @@ fun SongScreen(app: AppViewModel, route: Route.Song, toast: ToastHostState) {
             onBack = { app.back() },
             trailing = {
                 if (current != null) {
+                    IconButton(
+                        icon = Lucide.Maximize2,
+                        contentDescription = words.singAlong,
+                        onClick = { app.navigate(Route.Present(route.bundleUuid, route.songUuid)) },
+                    )
                     IconButton(
                         icon = if (inList) Lucide.Check else Lucide.Plus,
                         contentDescription = if (inList) words.removeFromList else words.addToList,

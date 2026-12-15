@@ -34,6 +34,7 @@ import dev.bellville.hymnbook.ui.screens.AboutScreen
 import dev.bellville.hymnbook.ui.screens.BundlesScreen
 import dev.bellville.hymnbook.ui.screens.HistoryScreen
 import dev.bellville.hymnbook.ui.screens.MoreScreen
+import dev.bellville.hymnbook.ui.screens.PresentationScreen
 import dev.bellville.hymnbook.ui.screens.SearchScreen
 import dev.bellville.hymnbook.ui.screens.SettingsScreen
 import dev.bellville.hymnbook.ui.screens.SongListScreen
@@ -108,6 +109,7 @@ private fun AppContent(app: AppViewModel, settings: AppSettings, words: Words) {
                 TabBar(selected = route.tab, listCount = list.size, onSelect = app::switchTab)
             }
             is Route.Song -> SongScreen(app, route, toast)
+            is Route.Present -> PresentationScreen(app, route)
             Route.Settings -> SettingsScreen(app, settings)
             Route.Bundles -> BundlesScreen(app, toast)
             Route.History -> HistoryScreen(app)
