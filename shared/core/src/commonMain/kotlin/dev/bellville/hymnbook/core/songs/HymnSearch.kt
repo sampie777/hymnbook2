@@ -17,6 +17,8 @@ data class SongMatch(
     val alternativeTitleMatch: Boolean,
     val verseMatch: Boolean,
     val matchedVerse: Verse? = null,
+    /** True when the match came from the spelling-tolerant pass rather than the exact one. */
+    val approximate: Boolean = false,
 )
 
 object HymnSearch {

@@ -253,6 +253,14 @@ private fun ResultRow(
                             maxLines = 1,
                         )
                     }
+                    if (row.approximate) {
+                        Text(
+                            " · ≈",
+                            style = Theme[typography][caption],
+                            color = Theme[colors][accentText],
+                            maxLines = 1,
+                        )
+                    }
                 }
                 if (row.snippet != null) {
                     Spacer(Modifier.height(4.dp))

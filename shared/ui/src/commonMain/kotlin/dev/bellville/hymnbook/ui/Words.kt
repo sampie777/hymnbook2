@@ -98,6 +98,7 @@ data class Words(
     val textSizeLabel: String = "Text size",
     val notInstalled: String = "This hymn is not on this device.",
     val loadError: String = "Something went wrong",
+    val approximateMatch: String = "Close spelling match",
 )
 
 /** "1 hymn" / "5 hymns", "1 bundle" / "3 bundles". */

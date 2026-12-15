@@ -9,6 +9,7 @@ import dev.bellville.hymnbook.core.catalogue.CatalogueSession
 import dev.bellville.hymnbook.core.model.SongRef
 import dev.bellville.hymnbook.core.settings.SettingsStore
 import dev.bellville.hymnbook.core.songs.HymnSearch
+import dev.bellville.hymnbook.core.songs.SmartSearch
 import dev.bellville.hymnbook.core.songs.SongListStore
 import dev.bellville.hymnbook.core.songs.snippetAround
 import dev.bellville.hymnbook.core.songs.verseShortName
@@ -28,6 +29,7 @@ data class SearchRow(
     val verseName: String? = null,
     val highlight: String? = null,
     val matchedTitle: Boolean = false,
+    val approximate: Boolean = false,
 )
 
 data class SearchResults(
@@ -67,7 +69,7 @@ class SearchViewModel(
                     SearchResults(req.query, req.mode, rows)
                 }
                 SearchMode.Text -> {
-                    val rows = HymnSearch.text(
+                    val rows = SmartSearch.search(
                         bundles = cat.installed,
                         query = req.query,
                         searchInTitles = settings?.searchInTitles ?: true,
@@ -77,10 +79,11 @@ class SearchViewModel(
                         val verse = match.matchedVerse
                         SearchRow(
                             ref = match.ref,
-                            snippet = verse?.let { snippetAround(it.content, req.query) },
+                            snippet = verse?.let { snippetAround(it.content, req.query, matchTokens = SmartSearch.tokens(req.query)) },
                             verseName = verse?.let { verseShortName(it.name) },
                             highlight = req.query.trim().takeIf { it.isNotEmpty() },
                             matchedTitle = match.titleMatch || match.alternativeTitleMatch,
+                            approximate = match.approximate,
                         )
                     }
                     SearchResults(req.query, req.mode, rows)

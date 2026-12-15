@@ -317,21 +317,30 @@ fun HighlightedText(
 }
 
 private fun markMatches(text: String, highlight: String?, color: Color): AnnotatedString {
-    val needle = highlight?.trim().orEmpty()
-    if (needle.isEmpty()) return AnnotatedString(text)
+    // Each word of a multi-word query is marked on its own, longest first so "lofsy" wins over "lof".
+    val needles = highlight.orEmpty().trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.sortedByDescending { it.length }
+    if (needles.isEmpty()) return AnnotatedString(text)
     return buildAnnotatedString {
         var from = 0
         while (from < text.length) {
-            val at = text.indexOf(needle, from, ignoreCase = true)
-            if (at < 0) {
+            var at = -1
+            var hit: String? = null
+            for (needle in needles) {
+                val i = text.indexOf(needle, from, ignoreCase = true)
+                if (i >= 0 && (at < 0 || i < at)) {
+                    at = i
+                    hit = needle
+                }
+            }
+            if (at < 0 || hit == null) {
                 append(text.substring(from))
                 break
             }
             append(text.substring(from, at))
             withStyle(SpanStyle(color = color, fontWeight = FontWeight.SemiBold)) {
-                append(text.substring(at, at + needle.length))
+                append(text.substring(at, at + hit.length))
             }
-            from = at + needle.length
+            from = at + hit.length
         }
     }
 }

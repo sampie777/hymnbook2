@@ -1,17 +1,14 @@
 package dev.bellville.hymnbook.core
 
 import dev.bellville.hymnbook.core.model.BundleSummary
-import dev.bellville.hymnbook.core.model.Melody
+import dev.bellville.hymnbook.core.model.BundleUpdate
 import dev.bellville.hymnbook.core.model.Song
 import dev.bellville.hymnbook.core.model.SongBundle
-import dev.bellville.hymnbook.core.model.SongMetadata
-import dev.bellville.hymnbook.core.model.SongRef
 import dev.bellville.hymnbook.core.model.Verse
 import dev.bellville.hymnbook.core.network.HymnTransport
 import dev.bellville.hymnbook.core.network.HymnTransportException
 import dev.bellville.hymnbook.core.songs.HymnSearch
-import dev.bellville.hymnbook.core.songs.SongMatch
-import dev.bellville.hymnbook.core.songs.SongListEntry
+import dev.bellville.hymnbook.core.songs.SmartSearch
 import dev.bellville.hymnbook.core.songs.SongListEvent
 import dev.bellville.hymnbook.core.songs.SongListState
 import dev.bellville.hymnbook.core.songs.reduce
@@ -26,7 +23,6 @@ import dev.bellville.hymnbook.core.history.reduce
 import dev.bellville.hymnbook.core.catalogue.CatalogueEvent
 import dev.bellville.hymnbook.core.catalogue.CatalogueState
 import dev.bellville.hymnbook.core.catalogue.reduce
-import dev.bellville.hymnbook.core.model.BundleUpdate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -42,7 +38,7 @@ object Fixtures {
         number: Int,
         name: String,
         verses: List<Verse>,
-        metadata: List<SongMetadata> = emptyList(),
+        metadata: List<dev.bellville.hymnbook.core.model.SongMetadata> = emptyList(),
         uuid: String = "s-$number",
     ) = Song(id = number.toLong(), uuid = uuid, name = name, number = number, language = "AF", verses = verses, metadata = metadata)
 
@@ -60,8 +56,8 @@ object Fixtures {
                 "Psalm 12",
                 listOf(verse("Verse 1", "Help Heer want die getroue mense is min", 0)),
                 metadata = listOf(
-                    SongMetadata(SongMetadata.ALTERNATIVE_TITLE, "Red my van die leuen"),
-                    SongMetadata(SongMetadata.AUTHOR, "Totius"),
+                    dev.bellville.hymnbook.core.model.SongMetadata(dev.bellville.hymnbook.core.model.SongMetadata.ALTERNATIVE_TITLE, "Red my van die leuen"),
+                    dev.bellville.hymnbook.core.model.SongMetadata(dev.bellville.hymnbook.core.model.SongMetadata.AUTHOR, "Totius"),
                 ),
                 uuid = "s-12a",
             ),
@@ -131,7 +127,7 @@ class HymnSearchTest {
 
         val altHit = HymnSearch.text(bundles, "leuen")
         assertEquals(1, altHit.size)
-        assertEquals("Psalm 12", altHit[0].song().name)
+        assertEquals("Psalm 12", altHit[0].ref.song.name)
         assertTrue(altHit[0].alternativeTitleMatch)
         assertEquals(HymnSearch.ALTERNATIVE_TITLE_POINTS, altHit[0].score, 0.0001)
     }
@@ -158,7 +154,7 @@ class HymnSearchTest {
     @Test
     fun `text search honours the selected bundles and ignores blank queries`() {
         val bundles = listOf(Fixtures.bundleA, Fixtures.bundleB)
-        assertEquals(listOf("Praise the Lord"), HymnSearch.text(bundles, "lord", selected = setOf("bundle-b")).map { it.song().name })
+        assertEquals(listOf("Praise the Lord"), HymnSearch.text(bundles, "lord", selected = setOf("bundle-b")).map { it.ref.song.name })
         assertTrue(HymnSearch.text(bundles, "   ").isEmpty())
     }
 
@@ -169,8 +165,63 @@ class HymnSearchTest {
         assertNull(HymnSearch.find(bundles, "bundle-a", "nope"))
         assertNull(HymnSearch.find(bundles, "nope", "s-12a"))
     }
+}
 
-    private fun SongMatch.song(): Song = ref.song
+class SmartSearchTest {
+    @Test
+    fun `normalize folds accents, case and punctuation`() {
+        assertEquals("gebede heer", SmartSearch.normalize("Gebéde, Heer!"))
+        assertEquals(listOf("lof", "sy", "die", "heer"), SmartSearch.tokens("  Lof  sy   die Heer "))
+    }
+
+    @Test
+    fun `every word must match, in any order, at a word start`() {
+        val bundles = listOf(Fixtures.bundleA, Fixtures.bundleB)
+        val hits = SmartSearch.search(bundles, "heer lof")
+        // Both words appear in the first title/verse; "Psalm 12" has Heer but not lof.
+        assertEquals(1, hits.size)
+        assertEquals("Lofsy die Heer", hits[0].ref.song.name)
+
+        // A prefix at a word start matches ("hallel" finds "halleluja"), but not mid-word ("eer" is not "Heer").
+        assertEquals(1, SmartSearch.search(bundles, "hallel").size)
+        assertTrue(SmartSearch.search(bundles, "eer").none { it.ref.song.name == "Lofsy die Heer" && it.titleMatch })
+    }
+
+    @Test
+    fun `accent folding finds the plain spelling`() {
+        val accented = SongBundle(
+            uuid = "b",
+            name = "B",
+            songs = listOf(Fixtures.song(3, "Gebed", listOf(Fixtures.verse("Verse 1", "Ons kom met ons gebéde Here", 0)), uuid = "s-3")),
+        )
+        val hits = SmartSearch.search(listOf(accented), "gebede")
+        assertEquals(1, hits.size)
+        assertEquals("Gebed", hits[0].ref.song.name)
+        assertFalse(hits[0].approximate)
+    }
+
+    @Test
+    fun `exact results win over approximate ones, and spelling slips fall back to fuzzy`() {
+        val bundles = listOf(Fixtures.bundleA)
+        val exact = SmartSearch.search(bundles, "halleluja")
+        assertEquals(1, exact.size)
+        assertFalse(exact[0].approximate)
+        assertEquals("Lofsy die Heer", exact[0].ref.song.name)
+
+        val fuzzy = SmartSearch.search(bundles, "hallelujah")
+        assertEquals(1, fuzzy.size)
+        assertTrue(fuzzy[0].approximate)
+        assertEquals("Lofsy die Heer", fuzzy[0].ref.song.name)
+        assertTrue(fuzzy[0].score < HymnSearch.VERSE_POINTS)
+    }
+
+    @Test
+    fun `distance honours the cap`() {
+        assertEquals(1, SmartSearch.distance("halleluja", "hallelujah", 1))
+        assertEquals(0, SmartSearch.distance("amen", "amen", 1))
+        assertEquals(3, SmartSearch.distance("kitten", "sitting", 3))
+        assertEquals(2, SmartSearch.distance("abc", "xyz", 1)) // cap + 1
+    }
 }
 
 class VerseLabelTest {
@@ -210,8 +261,8 @@ class VerseLabelTest {
 }
 
 class SongListReducerTest {
-    private val entry1 = SongListEntry("bundle-a", "s-1")
-    private val entry2 = SongListEntry("bundle-b", "s-b1")
+    private val entry1 = dev.bellville.hymnbook.core.songs.SongListEntry("bundle-a", "s-1")
+    private val entry2 = dev.bellville.hymnbook.core.songs.SongListEntry("bundle-b", "s-b1")
 
     @Test
     fun `adding is idempotent and preserves order`() {
@@ -226,13 +277,13 @@ class SongListReducerTest {
 
     @Test
     fun `removing, moving and clearing work`() {
-        val start = SongListState(listOf(entry1, entry2, SongListEntry("bundle-a", "s-12a")))
-        assertEquals(listOf(entry2, entry1, SongListEntry("bundle-a", "s-12a")), start.reduce(SongListEvent.Moved(1, -1)).entries)
-        assertEquals(listOf(entry1, SongListEntry("bundle-a", "s-12a"), entry2), start.reduce(SongListEvent.Moved(1, 1)).entries)
+        val start = SongListState(listOf(entry1, entry2, dev.bellville.hymnbook.core.songs.SongListEntry("bundle-a", "s-12a")))
+        assertEquals(listOf(entry2, entry1, dev.bellville.hymnbook.core.songs.SongListEntry("bundle-a", "s-12a")), start.reduce(SongListEvent.Moved(1, -1)).entries)
+        assertEquals(listOf(entry1, dev.bellville.hymnbook.core.songs.SongListEntry("bundle-a", "s-12a"), entry2), start.reduce(SongListEvent.Moved(1, 1)).entries)
         // Out of range moves are no-ops.
         assertEquals(start, start.reduce(SongListEvent.Moved(0, -1)))
         assertEquals(start, start.reduce(SongListEvent.Moved(2, 1)))
-        assertEquals(listOf(entry1, entry2), start.reduce(SongListEvent.Removed(SongListEntry("bundle-a", "s-12a"))).entries)
+        assertEquals(listOf(entry1, entry2), start.reduce(SongListEvent.Removed(dev.bellville.hymnbook.core.songs.SongListEntry("bundle-a", "s-12a"))).entries)
         assertTrue(start.reduce(SongListEvent.Cleared).entries.isEmpty())
     }
 
