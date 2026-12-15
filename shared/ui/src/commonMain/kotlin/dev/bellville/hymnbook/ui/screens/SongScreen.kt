@@ -26,6 +26,7 @@ import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Share2
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Maximize2
+import com.composables.icons.lucide.Volume2
 import com.composables.icons.lucide.Minus
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.X
@@ -33,6 +34,8 @@ import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.bellville.hymnbook.core.model.Song
 import dev.bellville.hymnbook.core.model.SongMetadata
+import dev.bellville.hymnbook.core.pitch.PITCH_NOTES
+import dev.bellville.hymnbook.core.pitch.pitchNoteIndex
 import dev.bellville.hymnbook.core.share.shareableText
 import dev.bellville.hymnbook.core.songs.verseSelectionLabel
 import dev.bellville.hymnbook.core.songs.verseShortName
@@ -45,6 +48,7 @@ import dev.bellville.hymnbook.designsystem.components.ButtonSize
 import dev.bellville.hymnbook.designsystem.components.ButtonVariant
 import dev.bellville.hymnbook.designsystem.components.Chip
 import dev.bellville.hymnbook.designsystem.components.IconButton
+import dev.bellville.hymnbook.designsystem.components.Button as PillButton
 import dev.bellville.hymnbook.designsystem.eyebrow
 import dev.bellville.hymnbook.designsystem.label
 import dev.bellville.hymnbook.designsystem.text
@@ -202,6 +206,13 @@ fun SongScreen(app: AppViewModel, route: Route.Song, toast: ToastHostState) {
                 IconButton(Lucide.Plus, words.larger, onClick = { vm.nudgeScale(0.1f) }, iconSize = 18.dp)
             }
 
+            Spacer(Modifier.height(4.dp))
+            PitchPipe(
+                selectedNote = settings?.pitchNote ?: "C",
+                onSelect = { index -> app.setAndPlayPitch(index) },
+                onPlay = { app.playPitch(pitchNoteIndex(settings?.pitchNote ?: "C")) },
+            )
+
             Spacer(Modifier.height(8.dp))
             selectedVerses.forEach { verse ->
                 Column(Modifier.padding(bottom = 18.dp)) {
@@ -262,4 +273,41 @@ private fun languageName(code: String): String = when (code.uppercase()) {
     "ST" -> "Sesotho"
     "DE" -> "German"
     else -> code
+}
+
+
+/** The pitch pipe: pick a starting note and hear it before the singing starts. */
+@Composable
+private fun PitchPipe(selectedNote: String, onSelect: (Int) -> Unit, onPlay: () -> Unit) {
+    val words = LocalWords.current
+    val selectedIndex = pitchNoteIndex(selectedNote)
+    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                words.startingNote,
+                style = Theme[typography][caption],
+                color = Theme[colors][textTertiary],
+                modifier = Modifier.weight(1f),
+            )
+            PillButton(
+                text = words.playNote,
+                onClick = onPlay,
+                size = ButtonSize.Small,
+                variant = ButtonVariant.Secondary,
+                leadingIcon = Lucide.Volume2,
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            PITCH_NOTES.forEachIndexed { index, note ->
+                Chip(
+                    text = note,
+                    selected = index == selectedIndex,
+                    onClick = { onSelect(index) },
+                )
+            }
+        }
+    }
 }

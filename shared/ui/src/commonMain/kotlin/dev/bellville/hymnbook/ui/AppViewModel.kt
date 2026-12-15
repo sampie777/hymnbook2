@@ -13,6 +13,10 @@ import dev.bellville.hymnbook.core.history.HistoryStore
 import dev.bellville.hymnbook.core.history.HistoryState
 import dev.bellville.hymnbook.core.model.SongRef
 import dev.bellville.hymnbook.core.settings.AppSettings
+import dev.bellville.hymnbook.core.pitch.PITCH_NOTES
+import dev.bellville.hymnbook.core.pitch.TonePlayer
+import dev.bellville.hymnbook.core.pitch.pitchNoteIndex
+import dev.bellville.hymnbook.core.pitch.semitonesFromA4
 import dev.bellville.hymnbook.core.settings.SettingsStore
 import dev.bellville.hymnbook.core.share.TextSharer
 import dev.bellville.hymnbook.core.songs.SongListEntry
@@ -33,6 +37,7 @@ class AppViewModel(
     private val songList: SongListStore,
     private val history: HistoryStore,
     private val sharer: TextSharer,
+    private val tonePlayer: TonePlayer,
 ) : ViewModel() {
 
     val settings: StateFlow<AppSettings?> = settingsStore.settings
@@ -100,6 +105,22 @@ class AppViewModel(
             songList.dispatch(SongListEvent.BundleRemoved(uuid))
             history.dispatch(HistoryEvent.BundleRemoved(uuid))
         }
+    }
+
+    /** Sounds the reference note [noteIndex] in [PITCH_NOTES] for the singer to start from. */
+    fun playPitch(noteIndex: Int) {
+        tonePlayer.playPitch(semitonesFromA4(noteIndex.coerceIn(0, PITCH_NOTES.lastIndex)))
+    }
+
+    /** Picks a starting note, saves it, and plays it once. */
+    fun setAndPlayPitch(noteIndex: Int) {
+        val index = noteIndex.coerceIn(0, PITCH_NOTES.lastIndex)
+        updateSettings { it.copy(pitchNote = PITCH_NOTES[index]) }
+        playPitch(index)
+    }
+
+    fun stopPitch() {
+        tonePlayer.stop()
     }
 
     /** Hands [text] to the platform's share sheet. */

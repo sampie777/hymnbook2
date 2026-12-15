@@ -36,4 +36,6 @@ data class AppSettings(
     val showSongListBadge: Boolean = true,
     /** A card on the Songs tab with one hymn picked for the day. */
     val dailyHymn: Boolean = true,
+    /** The starting note the pitch pipe plays, one of PITCH_NOTES. */
+    val pitchNote: String = "C",
 )

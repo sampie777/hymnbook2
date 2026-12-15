@@ -24,6 +24,8 @@ import dev.bellville.hymnbook.core.storage.InMemoryBundleCache
 import dev.bellville.hymnbook.core.storage.InMemoryKeyValueStore
 import dev.bellville.hymnbook.core.storage.KeyValueStore
 import dev.bellville.hymnbook.core.storage.NoSeedBundles
+import dev.bellville.hymnbook.core.pitch.NoTonePlayer
+import dev.bellville.hymnbook.core.pitch.TonePlayer
 import dev.bellville.hymnbook.core.share.NoTextSharer
 import dev.bellville.hymnbook.core.share.TextSharer
 import dev.bellville.hymnbook.core.storage.SeedBundles
@@ -123,6 +125,7 @@ class AppUiTest {
                     single<BundleCache> { InMemoryBundleCache(listOf(fixture)) }
                     single<SeedBundles> { NoSeedBundles() }
                     single<TextSharer> { NoTextSharer() }
+                    single<TonePlayer> { NoTonePlayer() }
                 },
             )
         }
@@ -149,6 +152,10 @@ class AppUiTest {
         composeRule.waitUntil(10_000) {
             composeRule.onAllNodesWithText("Halleluja, lof sy die Heer", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
+        assertTrue(
+            composeRule.onAllNodesWithText("Starting note").fetchSemanticsNodes().isNotEmpty(),
+            "the pitch pipe row is on the hymn screen",
+        )
         capture("03-hymn")
 
         composeRule.onAllNodesWithText("Add to my list")[0].performClick()

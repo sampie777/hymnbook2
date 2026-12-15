@@ -111,6 +111,8 @@ data class Words(
     val share: String = "Share hymn",
     val copyText: String = "Copy text",
     val copied: String = "Copied to clipboard",
+    val startingNote: String = "Starting note",
+    val playNote: String = "Play the note",
 )
 
 /** "1 hymn" / "5 hymns", "1 bundle" / "3 bundles". */
