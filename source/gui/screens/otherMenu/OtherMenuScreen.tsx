@@ -18,6 +18,7 @@ import { ScrollView } from "react-native-gesture-handler";
 import Icon from "react-native-vector-icons/FontAwesome5";
 import MenuItem from "./MenuItem";
 import FeedbackComponent from "../../components/popups/FeedbackComponent";
+import ShareAppModal from "../../components/popups/ShareAppModal";
 import { IsDownloadingIcon } from "../downloads/common";
 import { useUpdaterContext } from "../../components/providers/UpdaterContextProvider";
 
@@ -35,6 +36,7 @@ const OtherMenuScreen: React.FC<BottomTabScreenProps<ParamList, typeof OtherMenu
   ({ navigation }) => {
     const styles = createStyles(useTheme());
     const [showFeedbackPopup, setShowFeedbackPopup] = useState(false);
+    const [showSharePopup, setShowSharePopup] = useState(false);
     const updaterContext = useUpdaterContext();
 
     const routesToShow: MenuItemProps[] = [
@@ -80,7 +82,7 @@ const OtherMenuScreen: React.FC<BottomTabScreenProps<ParamList, typeof OtherMenu
       {
         name: "Share app with friends",
         icon: (style) => <Icon name="share" style={style as StyleProp<any>} />,
-        onPress: shareApp
+        onPress: () => setShowSharePopup(true)
       }
     ];
 
@@ -96,6 +98,9 @@ const OtherMenuScreen: React.FC<BottomTabScreenProps<ParamList, typeof OtherMenu
         <FeedbackComponent onCompleted={() => setShowFeedbackPopup(false)}
                            onDenied={() => setShowFeedbackPopup(false)} />
       }
+      <ShareAppModal isOpen={showSharePopup}
+                     onClose={() => setShowSharePopup(false)}
+                     onShare={shareApp} />
       <ScrollView style={styles.container} contentContainerStyle={styles.scrollView}>
         {routesToShow.map((it, index) => <MenuItem
           key={index.toString() + (it.name || it.route)}
